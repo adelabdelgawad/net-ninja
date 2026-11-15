@@ -905,7 +905,7 @@ impl TaskService {
         let failed_indices: Vec<usize> = results
             .iter()
             .enumerate()
-            .filter(|(_, r)| r.status == "failed")
+            .filter(|(_, r)| should_retry(r))
             .map(|(i, _)| i)
             .collect();
 
@@ -1277,8 +1277,13 @@ const RENEWAL_DATE_SELECTOR: &str = "#_bes_window > main > div > div > div.ant-r
 const USERNAME_INPUT: &str = "#login_loginid_input_01";
 const PASSWORD_INPUT: &str = "#login_password_input_01";
 const LOGIN_TYPE_SELECTOR: &str = "#login_input_type_01";
-const LOGIN_TYPE_OPTION: &str = ".ant-select-item-option-active .ant-space-item:nth-child(2) > span";
+// Select "Internet" by its label, not by position: the portal lists
+// "WE OneHome", "LandLine", "Internet" and the active (first) item is OneHome.
+const LOGIN_TYPE_OPTION: &str = r#".ant-select-item-option[label="Internet"]"#;
 const LOGIN_BUTTON: &str = "#login-withecare";
+/// Marker in the error message when WE shows its "Verification" CAPTCHA popup.
+/// Such failures are not retried: another attempt keeps the CAPTCHA showing.
+const CAPTCHA_REQUIRED: &str = "CAPTCHA required";
 
 // ========== Orange ISP ==========
 const ORANGE_LOGIN_URL: &str = "https://www.orange.eg/ar/myaccount/login?ReturnUrl=%2far%2f";
@@ -1561,6 +1566,24 @@ async fn scrape_quota_data(driver: &WebDriverClient, line: &Line, dlog: &QuotaDe
     }
 }
 
+/// A failed line is retried once, except when WE demanded a CAPTCHA.
+fn should_retry(result: &LineExecutionResult) -> bool {
+    result.status == "failed"
+        && !result
+            .error_message
+            .as_deref()
+            .is_some_and(|m| m.contains(CAPTCHA_REQUIRED))
+}
+
+/// True when WE's "Verification" CAPTCHA popup is visible on the page.
+async fn is_captcha_shown(driver: &WebDriverClient) -> bool {
+    let script = "/Please enter the code below/i.test(document.body.innerText)";
+    match driver.execute_script(script).await {
+        Ok(val) => val.as_bool().unwrap_or(false),
+        Err(_) => false,
+    }
+}
+
 /// Main scraping orchestrator for WE (Telecom Egypt) - always returns a result, even on partial failure
 async fn scrape_we_quota_data(driver: &WebDriverClient, line: &Line, dlog: &QuotaDebugLog) -> QuotaScrapingResult {
     let mut result = QuotaScrapingResult::new();
@@ -1796,6 +1819,15 @@ async fn quota_login(driver: &WebDriverClient, line: &Line, dlog: &QuotaDebugLog
     // Verify login actually succeeded by checking URL moved away from #/login
     if let Ok(url) = driver.get_current_url().await {
         if url.contains("#/login") {
+            if is_captcha_shown(driver).await {
+                tracing::error!("[{}] Login blocked — WE is asking for a CAPTCHA code", line.name);
+                dlog.step_err("LOGIN_VERIFY", "CAPTCHA verification popup shown");
+                dlog.flush();
+                return Err(crate::errors::AppError::WebDriver(format!(
+                    "{} for '{}' — WE showed a verification code popup after login; not retrying",
+                    CAPTCHA_REQUIRED, line.name
+                )));
+            }
             tracing::error!("[{}] Login verification FAILED — still on login page: {}", line.name, url);
             dlog.step_err("LOGIN_VERIFY", &format!("still on login page: {}", url));
             dlog.flush();
@@ -2251,5 +2283,39 @@ fn parse_arabic_date(text: &str) -> Option<chrono::NaiveDate> {
         chrono::NaiveDate::from_ymd_opt(year, month, day)
     } else {
         None
+    }
+}
+
+#[cfg(test)]
+mod retry_tests {
+    use super::*;
+
+    fn result(status: &str, error: Option<&str>) -> LineExecutionResult {
+        LineExecutionResult {
+            line_id: 1,
+            line_name: "home".to_string(),
+            task_type: "quota_check".to_string(),
+            status: status.to_string(),
+            error_message: error.map(String::from),
+            duration_ms: 0,
+            started_at: Utc::now(),
+            completed_at: Utc::now(),
+        }
+    }
+
+    #[test]
+    fn retries_ordinary_failure() {
+        assert!(should_retry(&result("failed", Some("Login failed: timeout"))));
+    }
+
+    #[test]
+    fn skips_captcha_failure() {
+        let msg = format!("Errors: Login failed: WebDriver error: {} for 'home'", CAPTCHA_REQUIRED);
+        assert!(!should_retry(&result("failed", Some(&msg))));
+    }
+
+    #[test]
+    fn skips_success() {
+        assert!(!should_retry(&result("success", None)));
     }
 }

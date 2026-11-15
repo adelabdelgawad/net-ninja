@@ -27,8 +27,9 @@ const RENEWAL_DATE_SELECTOR: &str = "#_bes_window > main > div > div > div.ant-r
 const USERNAME_INPUT: &str = "#login_loginid_input_01";
 const PASSWORD_INPUT: &str = "#login_password_input_01";
 const LOGIN_TYPE_SELECTOR: &str = "#login_input_type_01";
-const LOGIN_TYPE_OPTION: &str =
-    ".ant-select-item-option-active .ant-space-item:nth-child(2) > span";
+// Select "Internet" by its label, not by position: the portal lists
+// "WE OneHome", "LandLine", "Internet" and the active (first) item is OneHome.
+const LOGIN_TYPE_OPTION: &str = r#".ant-select-item-option[label="Internet"]"#;
 const LOGIN_BUTTON: &str = "#login-withecare";
 
 #[derive(Debug, Default, Clone)]

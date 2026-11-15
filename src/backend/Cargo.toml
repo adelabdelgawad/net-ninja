@@ -30,7 +30,7 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 futures-util = "0.3"
 
 # Browser automation
-chaser-oxide = { git = "https://github.com/ccheshirecat/chaser-oxide" }
+chaser-oxide = "=0.1.1"
 dirs = "5.0"           # For app data directory
 zip = "2.2"            # For extracting downloaded Chrome
 
