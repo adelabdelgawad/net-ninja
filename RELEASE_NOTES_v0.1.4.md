@@ -1,4 +1,4 @@
-# NetNinja v0.1.4 — Scheduler Reliability Release
+# NetNinja Beta v0.1.4 — Scheduler Reliability Release
 
 ## What's New
 
