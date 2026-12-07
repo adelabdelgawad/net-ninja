@@ -2,7 +2,6 @@ import { type Component, Show, createEffect, createResource, createSignal, on } 
 import { useNavigate, useParams } from '@solidjs/router';
 import { smtpConfigsApi } from '~/api/client';
 import { Page } from '~/components/layout/Page';
-import { Switch } from '~/components/ui/switch';
 import { showToast } from '~/components/ui/toast';
 import {
   btnPrimary,
@@ -12,7 +11,14 @@ import {
   labelClass,
 } from '~/components/ui/form-styles';
 import type { SmtpConfigCreate } from '~/types';
-import { VENDOR_CONFIGS, applyVendorDefaults, type SmtpVendor } from '~/utils/smtp-vendors';
+import {
+  SECURITY_OPTIONS,
+  VENDOR_OPTIONS,
+  applySecurity,
+  applyVendorDefaults,
+  type SmtpSecurity,
+  type SmtpVendor,
+} from '~/utils/smtp-vendors';
 import {
   emailTabHref,
   emptySmtpForm,
@@ -42,18 +48,8 @@ export const SmtpFormPage: Component = () => {
   const back = () => navigate(emailTabHref('smtp'));
   const notFound = () => editId() != null && !configs.loading && !editing();
 
-  const changeVendor = (vendor: SmtpVendor) => {
-    const f = form();
-    setForm(
-      applyVendorDefaults(vendor, {
-        name: f.name,
-        username: f.username,
-        password: f.password,
-        senderEmail: f.senderEmail,
-        senderName: f.senderName,
-      })
-    );
-  };
+  const changeVendor = (vendor: SmtpVendor) => setForm(applyVendorDefaults(vendor, form()));
+  const changeSecurity = (security: SmtpSecurity) => setForm(applySecurity(form(), security));
 
   const save = async () => {
     const id = editId();
@@ -100,7 +96,7 @@ export const SmtpFormPage: Component = () => {
         when={!notFound()}
         fallback={<div class="surface py-12 text-center text-[14px] text-muted-foreground">This SMTP server no longer exists.</div>}
       >
-        <ServerSection form={form()} update={update} onVendor={changeVendor} />
+        <ServerSection form={form()} update={update} onVendor={changeVendor} onSecurity={changeSecurity} />
         <SenderSection form={form()} update={update} isEdit={editId() != null} />
 
         <div class="flex justify-end gap-3 pb-4">
@@ -116,70 +112,72 @@ export const SmtpFormPage: Component = () => {
   );
 };
 
-const ServerSection: Component<{ form: Form; update: Update; onVendor: (v: SmtpVendor) => void }> = (props) => {
-  const vendor = () => props.form.vendor || 'gmail';
-  return (
-    <section class={formCardClass}>
-      <h2 class={formCardTitleClass}>Server</h2>
-      <div class="grid grid-cols-2 gap-x-12 gap-y-5">
-        <div>
-          <label class={labelClass}>Email provider</label>
-          <SelectMenu
-            ariaLabel="Email provider"
-            options={[
-              { value: 'gmail', label: 'Gmail' },
-              { value: 'exchange', label: 'Microsoft Exchange' },
-              { value: 'outlook365', label: 'Outlook 365' },
-            ]}
-            value={vendor()}
-            onChange={(v) => props.onVendor(v as SmtpVendor)}
-          />
-          <p class="mt-1.5 text-[13px] text-muted-foreground">{VENDOR_CONFIGS[vendor()].description}</p>
-        </div>
-        <div>
-          <label class={labelClass}>Name</label>
-          <input
-            type="text"
-            class={inputClass}
-            value={props.form.name || ''}
-            onInput={(e) => props.update('name', e.currentTarget.value)}
-            placeholder="e.g. Gmail, Office 365"
-          />
-        </div>
-        <div>
-          <label class={labelClass}>
-            Host
-            {vendor() === 'exchange' && <span class="ml-1 text-destructive">*</span>}
-          </label>
-          <input
-            type="text"
-            class={inputClass}
-            value={props.form.host || ''}
-            onInput={(e) => props.update('host', e.currentTarget.value)}
-            placeholder={vendor() === 'exchange' ? 'mail.company.com' : ''}
-            disabled={!VENDOR_CONFIGS[vendor()].hostEditable}
-          />
-        </div>
-        <div>
-          <label class={labelClass}>Port</label>
-          <input
-            type="number"
-            class={inputClass}
-            value={props.form.port || 587}
-            onInput={(e) => props.update('port', parseInt(e.currentTarget.value, 10))}
-          />
-        </div>
-        <div class="col-span-2 flex items-center justify-between rounded border border-border px-4 py-3">
-          <div>
-            <div class="text-[14px] text-foreground">Use TLS</div>
-            <p class="text-[13px] text-muted-foreground">Encrypt the connection with TLS</p>
-          </div>
-          <Switch checked={props.form.useTls ?? true} onChange={(checked) => props.update('useTls', checked)} />
-        </div>
-      </div>
-    </section>
-  );
+type ServerProps = {
+  form: Form;
+  update: Update;
+  onVendor: (v: SmtpVendor) => void;
+  onSecurity: (s: SmtpSecurity) => void;
 };
+
+/** Preset, security, host and port, as in Andalusia Assist's SMTP form. */
+const ServerSection: Component<ServerProps> = (props) => (
+  <section class={formCardClass}>
+    <h2 class={formCardTitleClass}>Server</h2>
+    <div class="grid grid-cols-2 gap-x-12 gap-y-5">
+      <div>
+        <label class={labelClass}>Preset</label>
+        <SelectMenu
+          ariaLabel="Preset"
+          options={VENDOR_OPTIONS}
+          value={props.form.vendor || 'custom'}
+          onChange={(v) => props.onVendor(v as SmtpVendor)}
+        />
+      </div>
+      <div>
+        <label class={labelClass}>Name</label>
+        <input
+          type="text"
+          class={inputClass}
+          value={props.form.name || ''}
+          onInput={(e) => props.update('name', e.currentTarget.value)}
+          placeholder="e.g. Gmail, Office 365"
+        />
+      </div>
+      <div>
+        <label class={labelClass}>Security</label>
+        <SelectMenu
+          ariaLabel="Security"
+          options={SECURITY_OPTIONS}
+          value={props.form.security || 'starttls'}
+          onChange={(v) => props.onSecurity(v as SmtpSecurity)}
+        />
+      </div>
+      <div />
+      <div>
+        <label class={labelClass}>
+          Host
+          <span class="ml-1 text-destructive">*</span>
+        </label>
+        <input
+          type="text"
+          class={inputClass}
+          value={props.form.host || ''}
+          onInput={(e) => props.update('host', e.currentTarget.value)}
+          placeholder={props.form.security === 'ews' ? 'mail.company.com' : 'smtp.company.com'}
+        />
+      </div>
+      <div>
+        <label class={labelClass}>Port</label>
+        <input
+          type="number"
+          class={inputClass}
+          value={props.form.port || 587}
+          onInput={(e) => props.update('port', parseInt(e.currentTarget.value, 10))}
+        />
+      </div>
+    </div>
+  </section>
+);
 
 const SenderSection: Component<{ form: Form; update: Update; isEdit: boolean }> = (props) => (
   <section class={formCardClass}>

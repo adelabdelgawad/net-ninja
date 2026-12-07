@@ -1,6 +1,6 @@
 [package]
 name = "netninja-desktop"
-version = "0.1.5"
+version = "0.1.6"
 description = "NetNinja desktop application -- Tauri shell"
 authors = ["NetNinja Team"]
 license = "MIT"

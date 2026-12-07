@@ -3,12 +3,13 @@ use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use validator::Validate;
 
+/// Preset that fills host, port and security, as in Andalusia Assist.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[sqlx(type_name = "TEXT", rename_all = "lowercase")]
 #[serde(rename_all = "lowercase")]
 pub enum SmtpVendor {
+    Custom,
     Gmail,
-    Exchange,
     Outlook365,
 }
 
@@ -18,11 +19,37 @@ impl Default for SmtpVendor {
     }
 }
 
+/// How the server is reached: plain SMTP, STARTTLS (587), implicit TLS (465) or Exchange Web Services over HTTPS.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
+#[sqlx(type_name = "TEXT", rename_all = "lowercase")]
+#[serde(rename_all = "lowercase")]
+pub enum SmtpSecurity {
+    None,
+    Starttls,
+    Tls,
+    Ews,
+}
+
+impl SmtpSecurity {
+    /// Mode for callers that still send only `useTls`: 465 is implicit TLS, other ports STARTTLS.
+    pub fn from_use_tls(use_tls: bool, port: i32) -> Self {
+        match (use_tls, port) {
+            (false, _) => Self::None,
+            (true, 465) => Self::Tls,
+            (true, _) => Self::Starttls,
+        }
+    }
+
+    pub fn uses_tls(self) -> bool {
+        self != Self::None
+    }
+}
+
 impl SmtpVendor {
     pub fn as_str(&self) -> &'static str {
         match self {
+            Self::Custom => "custom",
             Self::Gmail => "gmail",
-            Self::Exchange => "exchange",
             Self::Outlook365 => "outlook365",
         }
     }
@@ -31,59 +58,45 @@ impl SmtpVendor {
 pub struct VendorConfig {
     pub default_host: &'static str,
     pub default_port: i32,
-    pub default_use_tls: bool,
+    pub default_security: SmtpSecurity,
     pub requires_authentication: bool,
 }
 
 impl SmtpVendor {
     pub fn config(&self) -> VendorConfig {
         match self {
+            Self::Custom => VendorConfig {
+                default_host: "",
+                default_port: 587,
+                default_security: SmtpSecurity::Starttls,
+                requires_authentication: false,
+            },
             Self::Gmail => VendorConfig {
                 default_host: "smtp.gmail.com",
                 default_port: 465,
-                default_use_tls: true,
-                requires_authentication: true,
-            },
-            Self::Exchange => VendorConfig {
-                default_host: "",
-                default_port: 587,
-                default_use_tls: true,
+                default_security: SmtpSecurity::Tls,
                 requires_authentication: true,
             },
             Self::Outlook365 => VendorConfig {
                 default_host: "smtp.office365.com",
                 default_port: 587,
-                default_use_tls: true,
+                default_security: SmtpSecurity::Starttls,
                 requires_authentication: true,
             },
         }
     }
 
     pub fn validate(&self, req: &CreateSmtpConfigRequest) -> Result<(), String> {
-        let config = self.config();
-
-        // Vendor-specific host validation
-        match self {
-            Self::Exchange => {
-                if req.host.is_empty() {
-                    return Err("Exchange requires explicit host configuration".to_string());
-                }
-            }
-            Self::Gmail | Self::Outlook365 => {
-                // Should have been auto-filled, but check anyway
-                if req.host.is_empty() {
-                    return Err(format!("{} requires host configuration", self.as_str()));
-                }
-            }
+        if req.host.is_empty() {
+            return Err(format!("{} requires host configuration", self.as_str()));
         }
 
-        if config.requires_authentication {
-            if req.username.is_none() || req.username.as_ref().map(|s| s.is_empty()).unwrap_or(true)
-            {
+        let blank = |value: &Option<String>| value.as_deref().is_none_or(str::is_empty);
+        if self.config().requires_authentication {
+            if blank(&req.username) {
                 return Err(format!("{} requires username", self.as_str()));
             }
-            if req.password.is_none() || req.password.as_ref().map(|s| s.is_empty()).unwrap_or(true)
-            {
+            if blank(&req.password) {
                 return Err(format!("{} requires password", self.as_str()));
             }
         }
@@ -108,6 +121,7 @@ pub struct SmtpConfig {
     pub from_name: Option<String>,
     #[serde(rename = "useTls")]
     pub use_tls: bool,
+    pub security: SmtpSecurity,
     #[serde(rename = "isDefault")]
     pub is_default: bool,
     #[serde(rename = "isActive")]
@@ -140,6 +154,7 @@ pub struct CreateSmtpConfigRequest {
     pub from_name: Option<String>,
     #[serde(rename = "useTls")]
     pub use_tls: Option<bool>,
+    pub security: Option<SmtpSecurity>,
     #[serde(rename = "isDefault")]
     pub is_default: Option<bool>,
     #[serde(rename = "isActive")]
@@ -168,6 +183,7 @@ pub struct UpdateSmtpConfigRequest {
     pub from_name: Option<String>,
     #[serde(rename = "useTls")]
     pub use_tls: Option<bool>,
+    pub security: Option<SmtpSecurity>,
     #[serde(rename = "isDefault")]
     pub is_default: Option<bool>,
     #[serde(rename = "isActive")]
@@ -196,6 +212,7 @@ pub struct SmtpConfigTestRequest {
     pub sender_name: Option<String>,
     #[serde(rename = "useTls")]
     pub use_tls: Option<bool>,
+    pub security: Option<SmtpSecurity>,
     #[validate(email, length(max = 255))]
     #[serde(rename = "testRecipient")]
     pub test_recipient: String,

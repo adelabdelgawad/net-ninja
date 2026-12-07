@@ -65,6 +65,7 @@ pub async fn create_smtp_config(
         from_email,
         from_name: None,
         use_tls: Some(use_tls),
+        security: None,
         is_default: Some(is_default),
         is_active: Some(true),
     };
@@ -113,6 +114,7 @@ pub async fn update_smtp_config(
         from_email,
         from_name: None,
         use_tls,
+        security: None,
         is_default,
         is_active: None,
     };

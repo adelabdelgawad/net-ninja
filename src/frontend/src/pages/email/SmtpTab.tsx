@@ -8,6 +8,7 @@ import { btnDanger, btnPrimary } from '~/components/ui/form-styles';
 import { showToast } from '~/components/ui/toast';
 import { cn } from '~/lib/utils';
 import type { SmtpConfig } from '~/types';
+import { securityLabel } from '~/utils/smtp-vendors';
 import { errorText } from './email-form';
 
 interface Props {
@@ -151,7 +152,7 @@ const SmtpRow: Component<{ config: SmtpConfig; onDefault: () => void; onTest: ()
       <div class="truncate text-[15px] text-foreground">{props.config.senderName}</div>
     </div>
 
-    <div class="text-[15px] text-foreground">{props.config.useTls ? 'TLS' : 'None'}</div>
+    <div class="text-[15px] text-foreground">{securityLabel(props.config.security)}</div>
 
     <CheckboxRoot checked={props.config.isDefault} onChange={props.onDefault} class="flex items-center gap-2">
       <CheckboxControl class="h-[18px] w-[18px] border-brand data-[checked]:bg-brand data-[checked]:text-white" />

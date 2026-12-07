@@ -2,7 +2,7 @@ use sqlx::SqlitePool;
 
 use crate::crypto::EncryptionKey;
 use crate::errors::{AppError, AppResult};
-use crate::models::{CreateSmtpConfigRequest, SmtpConfig, SmtpConfigTestRequest, SmtpConfigTestResponse, UpdateSmtpConfigRequest, SmtpVendor};
+use crate::models::{CreateSmtpConfigRequest, SmtpConfig, SmtpConfigTestRequest, SmtpConfigTestResponse, UpdateSmtpConfigRequest, SmtpSecurity};
 use crate::repositories::SmtpConfigRepository;
 use crate::services::ews_client::EwsClient;
 
@@ -35,9 +35,12 @@ impl SmtpConfigService {
             processed_req.port = Some(config.default_port);
         }
 
-        if req.use_tls.is_none() {
-            processed_req.use_tls = Some(config.default_use_tls);
-        }
+        let security = processed_req.security.unwrap_or_else(|| match req.use_tls {
+            Some(use_tls) => SmtpSecurity::from_use_tls(use_tls, processed_req.port.unwrap_or(config.default_port)),
+            None => config.default_security,
+        });
+        processed_req.security = Some(security);
+        processed_req.use_tls = Some(security.uses_tls());
 
         // Auto-fill host for vendors with non-empty defaults
         if processed_req.host.is_empty() && !config.default_host.is_empty() {
@@ -49,7 +52,16 @@ impl SmtpConfigService {
         SmtpConfigRepository::create(pool, &processed_req, encryption_key).await
     }
 
-    pub async fn update(pool: &SqlitePool, id: i32, req: UpdateSmtpConfigRequest, encryption_key: Option<&EncryptionKey>) -> AppResult<SmtpConfig> {
+    pub async fn update(pool: &SqlitePool, id: i32, mut req: UpdateSmtpConfigRequest, encryption_key: Option<&EncryptionKey>) -> AppResult<SmtpConfig> {
+        if let Some(security) = req.security {
+            req.use_tls = Some(security.uses_tls());
+        } else if let Some(use_tls) = req.use_tls {
+            // Callers that only know useTls keep an Exchange (EWS) server on EWS.
+            let current = Self::get_by_id(pool, id, encryption_key).await?;
+            if current.security != SmtpSecurity::Ews {
+                req.security = Some(SmtpSecurity::from_use_tls(use_tls, req.port.unwrap_or(current.port)));
+            }
+        }
         SmtpConfigRepository::update(pool, id, &req, encryption_key)
             .await?
             .ok_or_else(|| AppError::NotFound(format!("SMTP config with id {} not found", id)))
@@ -76,6 +88,7 @@ impl SmtpConfigService {
                 from_email: None,
                 from_name: None,
                 use_tls: None,
+                security: None,
                 is_default: Some(true),
                 is_active: None,
             },
@@ -101,8 +114,7 @@ impl SmtpConfigService {
             &config.from_email,
             config.from_name.as_deref(),
             test_recipient,
-            config.use_tls,
-            config.vendor,
+            config.security,
         )
         .await
         {
@@ -120,7 +132,9 @@ impl SmtpConfigService {
     pub async fn test_config_without_saving(
         req: &SmtpConfigTestRequest,
     ) -> AppResult<SmtpConfigTestResponse> {
-        let vendor = req.vendor.unwrap_or_default();
+        let security = req
+            .security
+            .unwrap_or_else(|| SmtpSecurity::from_use_tls(req.use_tls.unwrap_or(true), req.port));
 
         // Test the SMTP configuration without saving it
         match Self::send_test_email(
@@ -131,8 +145,7 @@ impl SmtpConfigService {
             &req.sender_email,
             req.sender_name.as_deref(),
             &req.test_recipient,
-            req.use_tls.unwrap_or(true),
-            vendor,
+            security,
         )
         .await
         {
@@ -177,8 +190,7 @@ impl SmtpConfigService {
             cc,
             subject,
             html_body,
-            config.use_tls,
-            config.vendor,
+            config.security,
         )
         .await
         .map_err(|e| AppError::Email(format!("Failed to send email: {}", e)))
@@ -195,11 +207,10 @@ impl SmtpConfigService {
         cc: &[String],
         subject: &str,
         html_body: &str,
-        use_tls: bool,
-        vendor: SmtpVendor,
+        security: SmtpSecurity,
     ) -> Result<(), Box<dyn std::error::Error>> {
         // Route Exchange through EWS instead of SMTP
-        if vendor == SmtpVendor::Exchange {
+        if security == SmtpSecurity::Ews {
             let username = username.ok_or("Exchange requires username")?;
             let password = password.ok_or("Exchange requires password")?;
             let from_name_str = from_name.unwrap_or("");
@@ -207,7 +218,7 @@ impl SmtpConfigService {
             let cc_str = cc.join(";");
 
             return EwsClient::send_email(
-                host,
+                &Self::ews_server(host, port),
                 username,
                 password,
                 from_email,
@@ -257,7 +268,7 @@ impl SmtpConfigService {
             .body(html_body.to_string())?;
 
         // Build the transport
-        let mailer = Self::build_transport(host, port, username, password, use_tls)?;
+        let mailer = Self::build_transport(host, port, username, password, security)?;
 
         // Send the email
         tracing::info!(
@@ -293,17 +304,16 @@ impl SmtpConfigService {
         from_email: &str,
         from_name: Option<&str>,
         to_email: &str,
-        use_tls: bool,
-        vendor: SmtpVendor,
+        security: SmtpSecurity,
     ) -> Result<(), Box<dyn std::error::Error>> {
         // Route Exchange through EWS instead of SMTP
-        if vendor == SmtpVendor::Exchange {
+        if security == SmtpSecurity::Ews {
             let username = username.ok_or("Exchange requires username")?;
             let password = password.ok_or("Exchange requires password")?;
             let from_name_str = from_name.unwrap_or("");
 
             return EwsClient::send_test_email(
-                host,
+                &Self::ews_server(host, port),
                 username,
                 password,
                 from_email,
@@ -325,7 +335,7 @@ impl SmtpConfigService {
             port = %port,
             from = %from_email,
             to = %to_email,
-            use_tls = %use_tls,
+            security = ?security,
             "[SmtpConfigService] Building test email"
         );
 
@@ -344,7 +354,7 @@ impl SmtpConfigService {
             .body("This is a test email from NetNinja to verify your SMTP configuration.".to_string())?;
 
         // Build the transport
-        let mailer = Self::build_transport(host, port, username, password, use_tls)?;
+        let mailer = Self::build_transport(host, port, username, password, security)?;
 
         // Log: Before send attempt
         tracing::info!(
@@ -374,22 +384,28 @@ impl SmtpConfigService {
         }
     }
 
+    /// EWS endpoint host, as in andalusia-assist: the port is added only when it is not 443.
+    fn ews_server(host: &str, port: u16) -> String {
+        if port == 443 { host.to_string() } else { format!("{host}:{port}") }
+    }
+
     /// SMTP transport, as in andalusia-assist's tested mailer: async lettre transport with a 15 s timeout.
-    /// Port 465 + TLS: implicit TLS; other ports + TLS: STARTTLS (Outlook 365, Gmail on 587); no TLS: plain.
+    /// `tls` = implicit TLS (465), `starttls` = STARTTLS required (587), `none` = plain (internal relay only).
     fn build_transport(
         host: &str,
         port: u16,
         username: Option<&str>,
         password: Option<&str>,
-        use_tls: bool,
+        security: SmtpSecurity,
     ) -> Result<lettre::AsyncSmtpTransport<lettre::Tokio1Executor>, Box<dyn std::error::Error>> {
         use lettre::transport::smtp::authentication::Credentials;
         use lettre::{AsyncSmtpTransport, Tokio1Executor};
 
-        let builder = match (use_tls, port) {
-            (true, 465) => AsyncSmtpTransport::<Tokio1Executor>::relay(host)?,
-            (true, _) => AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(host)?,
-            (false, _) => AsyncSmtpTransport::<Tokio1Executor>::builder_dangerous(host),
+        let builder = match security {
+            SmtpSecurity::Tls => AsyncSmtpTransport::<Tokio1Executor>::relay(host)?,
+            SmtpSecurity::Starttls => AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(host)?,
+            SmtpSecurity::None => AsyncSmtpTransport::<Tokio1Executor>::builder_dangerous(host),
+            SmtpSecurity::Ews => return Err("Exchange (HTTPS) sends over EWS, not SMTP".into()),
         }
         .port(port)
         .timeout(Some(std::time::Duration::from_secs(15)));

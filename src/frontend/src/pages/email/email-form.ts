@@ -20,7 +20,7 @@ export const toSmtpForm = (c: SmtpConfig): Partial<SmtpConfigCreate> => ({
   password: '',
   senderEmail: c.senderEmail,
   senderName: c.senderName,
-  useTls: c.useTls,
+  security: c.security,
 });
 
 /** Update payload: the password is only sent when it was changed. */
@@ -33,7 +33,7 @@ export const toSmtpUpdate = (d: Partial<SmtpConfigCreate>): SmtpConfigUpdate => 
     username: d.username,
     senderEmail: d.senderEmail,
     senderName: d.senderName,
-    useTls: d.useTls,
+    security: d.security,
   };
   if (d.password) data.password = d.password;
   return data;
@@ -41,10 +41,8 @@ export const toSmtpUpdate = (d: Partial<SmtpConfigCreate>): SmtpConfigUpdate => 
 
 /** Returns an error to show, '' to silently refuse (missing required fields), or null when valid for creation. */
 export const smtpCreateIssue = (d: Partial<SmtpConfigCreate>): { title: string; description: string } | '' | null => {
-  if (d.vendor === 'exchange' && !d.host) {
-    return { title: 'Host required', description: 'Exchange requires explicit host configuration' };
-  }
-  if (!d.name || !d.username || !d.password || !d.senderEmail) return '';
+  const needsSignIn = d.vendor !== 'custom';
+  if (!d.name || !d.senderEmail || (needsSignIn && (!d.username || !d.password))) return '';
   if (!d.host) return { title: 'Host required', description: 'SMTP host is required' };
   return null;
 };

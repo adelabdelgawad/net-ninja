@@ -37,6 +37,7 @@ static EMBEDDED_MIGRATIONS: &[(&str, &str)] = &[
     ("20260207000001_add_logs_line_id", include_str!("../../migrations/20260207000001_add_logs_line_id.sql")),
     ("20260209000001_add_smtp_vendor", include_str!("../../migrations/20260209000001_add_smtp_vendor.sql")),
     ("20260213000001_add_task_show_browser", include_str!("../../migrations/20260213000001_add_task_show_browser.sql")),
+    ("20261207000001_add_smtp_security", include_str!("../../migrations/20261207000001_add_smtp_security.sql")),
 ];
 
 /// Represents a single migration

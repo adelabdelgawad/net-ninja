@@ -62,8 +62,8 @@ impl SmtpConfigRepository {
 
         let config = sqlx::query_as::<_, SmtpConfig>(
             r#"
-            INSERT INTO smtp_configs (name, host, port, username, password, from_email, from_name, use_tls, is_default, is_active, vendor)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+            INSERT INTO smtp_configs (name, host, port, username, password, from_email, from_name, use_tls, is_default, is_active, vendor, security)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
             RETURNING *
             "#
         )
@@ -78,6 +78,7 @@ impl SmtpConfigRepository {
         .bind(req.is_default.unwrap_or(false))
         .bind(req.is_active.unwrap_or(true))
         .bind(&req.vendor)
+        .bind(req.security.unwrap_or(crate::models::SmtpSecurity::Starttls))
         .fetch_one(pool)
         .await?;
 
@@ -110,8 +111,9 @@ impl SmtpConfigRepository {
                 is_default = COALESCE($9, is_default),
                 is_active = COALESCE($10, is_active),
                 vendor = COALESCE($11, vendor),
+                security = COALESCE($12, security),
                 updated_at = datetime('now', 'utc')
-            WHERE id = $12
+            WHERE id = $13
             RETURNING *
             "#
         )
@@ -126,6 +128,7 @@ impl SmtpConfigRepository {
         .bind(req.is_default)
         .bind(req.is_active)
         .bind(&req.vendor)
+        .bind(req.security)
         .bind(id)
         .fetch_optional(pool)
         .await?;

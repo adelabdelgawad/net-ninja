@@ -1,6 +1,9 @@
 // Email and SMTP Configuration types
 
-export type SmtpVendor = 'gmail' | 'exchange' | 'outlook365';
+export type SmtpVendor = 'custom' | 'gmail' | 'outlook365';
+
+/** none = plain SMTP (internal relay only), starttls = 587, tls = 465, ews = Exchange Web Services over HTTPS. */
+export type SmtpSecurity = 'none' | 'starttls' | 'tls' | 'ews';
 
 export interface Email {
   id: number;
@@ -34,7 +37,7 @@ export interface SmtpConfig {
   username: string;
   senderEmail: string;
   senderName: string;
-  useTls: boolean;
+  security: SmtpSecurity;
   isDefault: boolean;
   isActive: boolean;
   vendor: SmtpVendor;
@@ -50,7 +53,7 @@ export interface SmtpConfigCreate {
   password: string;
   senderEmail: string;
   senderName: string;
-  useTls: boolean;
+  security: SmtpSecurity;
   vendor: SmtpVendor;
 }
 
@@ -62,7 +65,7 @@ export interface SmtpConfigUpdate {
   password?: string;
   senderEmail?: string;
   senderName?: string;
-  useTls?: boolean;
+  security?: SmtpSecurity;
   vendor?: SmtpVendor;
 }
 
@@ -73,7 +76,7 @@ export interface SmtpConfigTestRequest {
   password: string;
   senderEmail: string;
   senderName: string;
-  useTls: boolean;
+  security: SmtpSecurity;
   testRecipient: string;
 }
 
