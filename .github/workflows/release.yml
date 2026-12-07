@@ -33,6 +33,16 @@ jobs:
         working-directory: src/frontend
         run: npm ci
 
+      - name: Read release notes
+        id: notes
+        shell: bash
+        run: |
+          {
+            echo 'body<<EOF_RELEASE_NOTES'
+            cat "RELEASE_NOTES_${{ github.ref_name }}.md"
+            echo 'EOF_RELEASE_NOTES'
+          } >> "$GITHUB_OUTPUT"
+
       - name: Build Tauri app
         uses: tauri-apps/tauri-action@v0
         env:
@@ -41,8 +51,8 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: 'NetNinja ${{ github.ref_name }}'
-          releaseBody: 'See the release notes for details.'
-          releaseDraft: true
+          releaseName: 'Beta ${{ github.ref_name }}'
+          releaseBody: ${{ steps.notes.outputs.body }}
+          releaseDraft: false
           prerelease: false
           projectPath: src/frontend
