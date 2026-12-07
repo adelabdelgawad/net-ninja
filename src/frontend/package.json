@@ -7,7 +7,7 @@
   "author": "NetNinja Team",
   "repository": {
     "type": "git",
-    "url": "https://github.com/AdelDima/netninja.git",
+    "url": "https://github.com/adelabdelgawad/net-ninja.git",
     "directory": "src/frontend"
   },
   "type": "module",

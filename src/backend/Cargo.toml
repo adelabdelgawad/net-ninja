@@ -1,12 +1,11 @@
 [package]
 name = "net-ninja"
-version = "0.1.4"
+version = "0.1.5"
 edition = "2021"
 authors = ["NetNinja Team"]
 description = "Network monitoring tool with quota checking and speed testing"
 license = "MIT"
-repository = "https://github.com/AdelDima/netninja"
-homepage = "https://github.com/AdelDima/netninja"
+repository = "https://github.com/adelabdelgawad/net-ninja"
 
 [lib]
 name = "net_ninja"
