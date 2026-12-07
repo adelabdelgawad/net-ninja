@@ -46,7 +46,7 @@
       "icons/icon.ico"
     ],
     "resources": {
-      "../../backend/target/release/netninja-service.exe": "./"
+      "../../../target/release/netninja-service.exe": "./"
     },
     "windows": {
       "nsis": {
