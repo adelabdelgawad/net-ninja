@@ -540,8 +540,9 @@ checksum = "613afe47fcd5fac7ccf1db93babcb082c5994d996f20b8b159f2ad1658eb5724"
 
 [[package]]
 name = "chaser-oxide"
-version = "0.1.1"
-source = "git+https://github.com/ccheshirecat/chaser-oxide#218a5e3a07efb9c20d775e69dc8c152601274a6e"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e609a9cf6948a1439f4d3f0fe39ffc97532ebd7b51e07a23422838abc6e2d507"
 dependencies = [
  "anyhow",
  "async-tungstenite",
@@ -571,7 +572,8 @@ dependencies = [
 [[package]]
 name = "chromiumoxide_cdp"
 version = "0.8.0"
-source = "git+https://github.com/ccheshirecat/chaser-oxide#218a5e3a07efb9c20d775e69dc8c152601274a6e"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b8f78027ced540595dcbaf9e2f3413cbe3708b839ff239d2858acaea73915dcb"
 dependencies = [
  "chromiumoxide_pdl",
  "chromiumoxide_types",
@@ -582,7 +584,8 @@ dependencies = [
 [[package]]
 name = "chromiumoxide_pdl"
 version = "0.8.0"
-source = "git+https://github.com/ccheshirecat/chaser-oxide#218a5e3a07efb9c20d775e69dc8c152601274a6e"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0d2c7b7c6b41a0de36d00a284e619017e0f4aec5c9bc8d90614b9e1687984f20"
 dependencies = [
  "chromiumoxide_types",
  "either",
@@ -598,7 +601,8 @@ dependencies = [
 [[package]]
 name = "chromiumoxide_types"
 version = "0.8.0"
-source = "git+https://github.com/ccheshirecat/chaser-oxide#218a5e3a07efb9c20d775e69dc8c152601274a6e"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "309ba8f378bbc093c93f06beb7bd4c5ceffdf14107ad99cacbbf063709926795"
 dependencies = [
  "serde",
  "serde_json",
