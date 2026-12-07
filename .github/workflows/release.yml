@@ -43,6 +43,6 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: 'NetNinja ${{ github.ref_name }}'
           releaseBody: 'See the release notes for details.'
-          releaseDraft: true
+          releaseDraft: false
           prerelease: false
           projectPath: src/frontend
