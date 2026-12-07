@@ -74,17 +74,17 @@ export const StatusBar: Component = () => {
         <div
           class={cn(
             'h-2 w-2 rounded-full',
-            status() === 'connected' && 'bg-[#26a269] animate-pulse-glow',
-            status() === 'disconnected' && 'bg-[#c72e0f]',
-            status() === 'checking' && 'bg-[#e5a50a] animate-pulse'
+            status() === 'connected' && 'bg-success animate-pulse-glow',
+            status() === 'disconnected' && 'bg-destructive',
+            status() === 'checking' && 'bg-warning animate-pulse'
           )}
         />
         <span
           class={cn(
             'font-medium',
-            status() === 'connected' && 'text-[#26a269]',
-            status() === 'disconnected' && 'text-[#c72e0f]',
-            status() === 'checking' && 'text-[#e5a50a]'
+            status() === 'connected' && 'text-success',
+            status() === 'disconnected' && 'text-destructive',
+            status() === 'checking' && 'text-warning'
           )}
         >
           {status() === 'connected' && 'Connected'}
@@ -93,16 +93,16 @@ export const StatusBar: Component = () => {
         </span>
       </div>
 
-      <div class="text-muted-foreground font-mono">
+      <div class="text-muted-foreground tabular-nums">
         NetNinja Network Monitor
       </div>
 
       <div class="flex items-center gap-3">
-        <span class="text-muted-foreground font-mono">
+        <span class="text-muted-foreground tabular-nums">
           Last: {formatTime(lastCheck())}
         </span>
         <button
-          class="px-2 py-0.5 text-[11px] hover:bg-[#2d2d2d] rounded-[6px]"
+          class="px-2 py-0.5 text-[11px] hover:bg-secondary rounded-[6px]"
           onClick={checkHealth}
         >
           ↻

@@ -223,7 +223,7 @@ impl SmtpConfigService {
 
         // Use SMTP for non-Exchange vendors
         use lettre::{
-            message::header::ContentType, Message, Transport,
+            message::header::ContentType, Message,
         };
 
         if to.is_empty() {
@@ -267,7 +267,7 @@ impl SmtpConfigService {
             subject = %subject,
             "[SmtpConfigService] Sending email to {} recipients (CC: {})", to.len(), cc.len()
         );
-        match mailer.send(&email) {
+        match lettre::AsyncTransport::send(&mailer, email).await {
             Ok(_) => {
                 tracing::info!(
                     to_count = to.len(),
@@ -316,7 +316,7 @@ impl SmtpConfigService {
 
         // Use SMTP for non-Exchange vendors
         use lettre::{
-            message::header::ContentType, Message, Transport,
+            message::header::ContentType, Message,
         };
 
         // Log: Building email payload
@@ -354,8 +354,8 @@ impl SmtpConfigService {
             "[SmtpConfigService] Sending test email via {}:{port}", host
         );
 
-        // Send the email (synchronous in lettre 0.11.x)
-        match mailer.send(&email) {
+        // Send the email (async transport)
+        match lettre::AsyncTransport::send(&mailer, email).await {
             Ok(_) => {
                 tracing::info!(
                     to = %to_email,
@@ -374,59 +374,30 @@ impl SmtpConfigService {
         }
     }
 
+    /// SMTP transport, as in andalusia-assist's tested mailer: async lettre transport with a 15 s timeout.
+    /// Port 465 + TLS: implicit TLS; other ports + TLS: STARTTLS (Outlook 365, Gmail on 587); no TLS: plain.
     fn build_transport(
         host: &str,
         port: u16,
         username: Option<&str>,
         password: Option<&str>,
         use_tls: bool,
-    ) -> Result<lettre::SmtpTransport, Box<dyn std::error::Error>> {
-        use lettre::transport::smtp::authentication::{Credentials, Mechanism};
-        use lettre::SmtpTransport;
+    ) -> Result<lettre::AsyncSmtpTransport<lettre::Tokio1Executor>, Box<dyn std::error::Error>> {
+        use lettre::transport::smtp::authentication::Credentials;
+        use lettre::{AsyncSmtpTransport, Tokio1Executor};
 
-        // Build the transport based on port and TLS settings
-        // Port 465: Implicit TLS (SmtpTransport::relay)
-        // Port 587: STARTTLS (SmtpTransport::starttls_relay)
-        // Port 25 or no TLS: Plain (SmtpTransport::builder_dangerous)
-        let mailer = if let (Some(user), Some(pass)) = (username, password) {
-            let creds = Credentials::new(user.to_string(), pass.to_string());
-            if use_tls {
-                if port == 465 {
-                    // Implicit TLS (SSL) - try PLAIN auth first
-                    SmtpTransport::relay(host)?
-                        .port(port)
-                        .credentials(creds.clone())
-                        .authentication(vec![Mechanism::Plain, Mechanism::Login])
-                        .build()
-                } else {
-                    // STARTTLS (port 587 or other)
-                    SmtpTransport::starttls_relay(host)?
-                        .port(port)
-                        .credentials(creds.clone())
-                        .authentication(vec![Mechanism::Plain, Mechanism::Login])
-                        .build()
-                }
-            } else {
-                // Plain connection (no encryption)
-                SmtpTransport::builder_dangerous(host)
-                    .port(port)
-                    .credentials(creds.clone())
-                    .authentication(vec![Mechanism::Plain, Mechanism::Login])
-                    .build()
-            }
-        } else {
-            // No authentication
-            if use_tls {
-                if port == 465 {
-                    SmtpTransport::relay(host)?.port(port).build()
-                } else {
-                    SmtpTransport::starttls_relay(host)?.port(port).build()
-                }
-            } else {
-                SmtpTransport::builder_dangerous(host).port(port).build()
-            }
+        let builder = match (use_tls, port) {
+            (true, 465) => AsyncSmtpTransport::<Tokio1Executor>::relay(host)?,
+            (true, _) => AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(host)?,
+            (false, _) => AsyncSmtpTransport::<Tokio1Executor>::builder_dangerous(host),
+        }
+        .port(port)
+        .timeout(Some(std::time::Duration::from_secs(15)));
+
+        let builder = match (username, password) {
+            (Some(user), Some(pass)) => builder.credentials(Credentials::new(user.to_string(), pass.to_string())),
+            _ => builder,
         };
-
-        Ok(mailer)
+        Ok(builder.build())
     }
 }

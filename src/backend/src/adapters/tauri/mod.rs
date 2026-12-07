@@ -64,6 +64,7 @@ pub fn build_tauri_app(
             results::get_speed_tests,
             results::get_speed_test,
             results::create_speed_test,
+            results::run_line_speed_test,
             results::delete_speed_test,
 
             // Quota check commands

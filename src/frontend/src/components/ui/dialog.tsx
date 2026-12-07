@@ -54,8 +54,8 @@ const DialogContent = <T extends ValidComponent = "div">(
       <DialogPrimitive.Content
         class={cn(
           "fixed left-1/2 top-1/2 z-50 grid max-h-[85vh] w-full max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto",
-          "bg-[#2d2d2d] border border-[#2a2a2a] rounded-[12px] shadow-[0_8px_32px_rgba(0,0,0,0.6)]",
-          "text-[#cccccc] font-['IBM_Plex_Sans',-apple-system,BlinkMacSystemFont,sans-serif] text-[13px]",
+          "bg-card border border-border rounded-[8px] shadow-[0_12px_40px_rgba(0,0,0,0.18)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.6)]",
+          "text-foreground font-sans text-[14px]",
           "duration-150 data-[expanded]:animate-in data-[closed]:animate-out data-[closed]:fade-out-0 data-[expanded]:fade-in-0 data-[closed]:zoom-out-98 data-[expanded]:zoom-in-98",
           props.class
         )}
@@ -72,7 +72,7 @@ const DialogHeader: Component<ComponentProps<"div">> = (props) => {
   return (
     <div
       class={cn(
-        "flex items-center justify-between px-5 py-3 bg-[#333333] border-b border-[#2a2a2a] rounded-t-[12px] flex-shrink-0",
+        "flex items-center justify-between px-6 pt-5 pb-2 flex-shrink-0",
         props.class
       )}
       {...rest}
@@ -85,7 +85,7 @@ const DialogFooter: Component<ComponentProps<"div">> = (props) => {
   return (
     <div
       class={cn(
-        "flex items-center justify-end gap-2 px-5 py-3 bg-[#333333] border-t border-[#2a2a2a] rounded-b-[12px] flex-shrink-0",
+        "flex items-center justify-end gap-3 px-6 pt-3 pb-5 flex-shrink-0",
         props.class
       )}
       {...rest}
@@ -103,7 +103,7 @@ const DialogTitle = <T extends ValidComponent = "h2">(
   const [, rest] = splitProps(props as DialogTitleProps, ["class"])
   return (
     <DialogPrimitive.Title
-      class={cn("text-[14px] font-medium text-[#cccccc] leading-none", props.class)}
+      class={cn("text-[20px] font-normal text-foreground leading-tight", props.class)}
       {...rest}
     />
   )
@@ -120,7 +120,7 @@ const DialogDescription = <T extends ValidComponent = "p">(
   const [, rest] = splitProps(props as DialogDescriptionProps, ["class"])
   return (
     <DialogPrimitive.Description
-      class={cn("text-[12px] text-[#808080]", props.class)}
+      class={cn("text-[13px] text-muted-foreground", props.class)}
       {...rest}
     />
   )

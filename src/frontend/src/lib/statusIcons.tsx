@@ -18,11 +18,11 @@ export const ExecutionStatusIcon: Component<ExecutionStatusIconProps> = (props) 
   const iconClass = () => {
     switch (props.status) {
       case 'completed':
-        return cn('h-4 w-4 text-[#4ec9b0]', props.class); // success
+        return cn('h-4 w-4 text-success', props.class); // success
       case 'failed':
-        return cn('h-4 w-4 text-[#c72e0f]', props.class); // error
+        return cn('h-4 w-4 text-destructive', props.class); // error
       case 'running':
-        return cn('h-4 w-4 text-[#dcdcaa] animate-pulse', props.class); // running with pulse
+        return cn('h-4 w-4 text-warning animate-pulse', props.class); // running with pulse
       case 'pending':
         return cn('h-4 w-4 text-muted-foreground', props.class); // gray
       default:

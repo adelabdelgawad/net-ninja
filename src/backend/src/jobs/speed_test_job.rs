@@ -7,7 +7,7 @@ use crate::clients::{SpeedTestClient, SpeedTestDebugLog};
 use crate::config::Settings;
 use crate::db::create_pool;
 use crate::errors::AppResult;
-use crate::models::{CreateSpeedTestResultRequest, Line};
+use crate::models::{CreateSpeedTestResultRequest, Line, SpeedTestResultResponse};
 use crate::repositories::ServiceInfoRepository;
 use crate::services::{LineService, LogService, SpeedTestService};
 
@@ -53,7 +53,7 @@ pub async fn run(_settings: &Settings) -> AppResult<()> {
 
     for handle in handles {
         match handle.await {
-            Ok(Ok(())) => success_count += 1,
+            Ok(Ok(_)) => success_count += 1,
             Ok(Err(e)) => {
                 tracing::error!("Speed test failed: {:?}", e);
                 error_count += 1;
@@ -85,7 +85,12 @@ pub async fn run(_settings: &Settings) -> AppResult<()> {
     Ok(())
 }
 
-async fn run_speed_test_for_line(pool: &SqlitePool, line: &Line) -> AppResult<()> {
+/// Runs one speed test for `line` and stores the result; returns the stored row on success.
+/// Also used by the on-demand `run_line_speed_test` command (dashboard/Speed page "GO").
+pub async fn run_speed_test_for_line(
+    pool: &SqlitePool,
+    line: &Line,
+) -> AppResult<SpeedTestResultResponse> {
     let process_id = Uuid::new_v4();
     let dlog = SpeedTestDebugLog::new(&line.name, &process_id.to_string());
 
@@ -193,10 +198,10 @@ async fn run_speed_test_for_line(pool: &SqlitePool, line: &Line) -> AppResult<()
                 error_message: None,
             };
 
-            SpeedTestService::create(pool, request).await?;
+            let saved = SpeedTestService::create(pool, request).await?;
 
             dlog.end("success");
-            Ok(())
+            Ok(saved)
         }
         Err(e) => {
             dlog.entry("SPEEDTEST_ERROR", &format!("{:?}", e));

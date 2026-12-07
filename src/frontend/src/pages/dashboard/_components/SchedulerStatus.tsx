@@ -1,5 +1,4 @@
 import { type Component, createMemo, For, Show } from 'solid-js';
-import { Activity, Server, Clock } from 'lucide-solid';
 import { useSchedulerStatusQuery, useServiceStatusQuery } from '~/api/queries';
 import { formatShortDateTime } from '~/lib/date';
 import { cn } from '~/lib/utils';
@@ -7,8 +6,8 @@ import { cn } from '~/lib/utils';
 // Jobs we surface, in display order. Names must match the backend
 // `last_success:<job>` markers written by the cron jobs.
 const TRACKED_JOBS: { key: string; label: string }[] = [
-  { key: 'quota_check', label: 'Quota Check' },
-  { key: 'speed_test', label: 'Speed Test' },
+  { key: 'quota_check', label: 'Quota check' },
+  { key: 'speed_test', label: 'Speed test' },
   { key: 'cleanup', label: 'Cleanup' },
 ];
 
@@ -37,14 +36,14 @@ function hoursSince(dateStr: string | null | undefined): number | null {
 // Generic staleness palette (matches the dashboard's existing colors).
 const freshnessColor = (hours: number | null): string => {
   if (hours == null) return 'text-muted-foreground';
-  if (hours < 28) return 'text-[#4ec9b0]';
-  if (hours < 52) return 'text-[#dcdcaa]';
-  return 'text-[#c72e0f]';
+  if (hours < 28) return 'text-success';
+  if (hours < 52) return 'text-warning';
+  return 'text-destructive';
 };
 
 const statusDot = (status: string): string => {
-  if (status === 'running') return 'bg-[#4ec9b0]';
-  if (status === 'idle') return 'bg-[#dcdcaa]';
+  if (status === 'running') return 'bg-success';
+  if (status === 'idle') return 'bg-warning';
   return 'bg-muted-foreground/40';
 };
 
@@ -84,53 +83,42 @@ export const SchedulerStatus: Component = () => {
   });
 
   return (
-    <div class="rounded-lg border border-border bg-card">
-      {/* Header */}
-      <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-border">
-        <div class="flex items-center gap-2 min-w-0">
-          <Activity class="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
-          <span class="text-[13px] font-semibold text-foreground">Scheduler</span>
-          <span class="flex items-center gap-1.5 ml-1.5">
+    <div class="surface px-5 py-4">
+      {/* Header: scheduler state in plain words */}
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="text-[17px] text-foreground">Scheduler</span>
+          <span class="flex items-center gap-1.5 text-[13px] text-muted-foreground">
             <span class={cn('h-2 w-2 rounded-full flex-shrink-0', statusDot(sched()?.status ?? 'unknown'))} />
-            <span class="text-[11px] font-medium text-muted-foreground">{statusLabel()}</span>
+            {statusLabel()}
           </span>
         </div>
         <Show when={sched()?.lastHeartbeat}>
-          <span class="flex items-center gap-1 text-[10px] text-muted-foreground flex-shrink-0">
-            <Clock class="h-3 w-3" />
-            heartbeat {timeAgo(sched()!.lastHeartbeat)}
+          <span class="text-[12px] text-muted-foreground flex-shrink-0">
+            Last heartbeat {timeAgo(sched()!.lastHeartbeat)}
           </span>
         </Show>
       </div>
-
-      {/* Owner / service line */}
-      <div class="flex items-center gap-2 px-3.5 py-2 border-b border-border/60">
-        <Server class="h-3 w-3 text-muted-foreground flex-shrink-0" />
-        <span class="text-[11px] text-muted-foreground truncate">{ownerLine()}</span>
-        <Show when={sched()?.lockHolder}>
-          <span class="text-[10px] text-muted-foreground/70 ml-auto flex-shrink-0">
-            lock: {lockHolderLabel(sched()!.lockHolder)}
-          </span>
-        </Show>
+      <div class="mt-0.5 text-[13px] text-muted-foreground truncate">
+        {ownerLine()}
+        <Show when={sched()?.lockHolder}> · lock held by {lockHolderLabel(sched()!.lockHolder)}</Show>
       </div>
 
-      {/* Per-job last runs */}
-      <div class="px-3.5 py-3 grid grid-cols-3 gap-3">
+      {/* Per-job last successful runs */}
+      <div class="mt-4 grid grid-cols-3 gap-4 border-t border-border pt-3">
         <For each={TRACKED_JOBS}>
           {(job) => {
             const ts = () => sched()?.lastRuns?.[job.key] ?? null;
             const rel = () => timeAgo(ts());
             return (
               <div>
-                <span class="text-[9px] font-medium uppercase tracking-wider text-muted-foreground block mb-0.5">
-                  {job.label}
-                </span>
-                <span
-                  class={cn('text-[12px] font-mono font-medium', freshnessColor(hoursSince(ts())))}
+                <div class="text-[12px] text-muted-foreground">{job.label}</div>
+                <div
+                  class={cn('text-[15px] tabular-nums', freshnessColor(hoursSince(ts())))}
                   title={ts() ? formatShortDateTime(ts()) : 'No successful run recorded'}
                 >
-                  {rel() ?? 'never'}
-                </span>
+                  {rel() ?? 'Never'}
+                </div>
               </div>
             );
           }}

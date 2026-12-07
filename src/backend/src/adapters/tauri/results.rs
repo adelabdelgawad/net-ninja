@@ -52,6 +52,21 @@ pub async fn create_speed_test(
         .map_err(map_err)
 }
 
+/// Run a speed test for one line now (the Speed page "GO" button) and return the stored result.
+#[tauri::command]
+pub async fn run_line_speed_test(
+    state: State<'_, AppState>,
+    line_id: i32,
+) -> Result<SpeedTestResultResponse, String> {
+    let pool = get_sqlite_pool(&state)?;
+    let line = crate::services::LineService::get_with_credentials(pool, line_id)
+        .await
+        .map_err(map_err)?;
+    crate::jobs::speed_test_job::run_speed_test_for_line(pool, &line)
+        .await
+        .map_err(map_err)
+}
+
 #[tauri::command]
 pub async fn delete_speed_test(state: State<'_, AppState>, _id: i32) -> Result<(), String> {
     let pool = get_sqlite_pool(&state)?;

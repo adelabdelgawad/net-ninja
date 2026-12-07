@@ -66,7 +66,9 @@ impl SpeedTestRepository {
         let rows = sqlx::query_as::<_, SpeedTestResultRow>(
             r#"
             SELECT * FROM speed_tests WHERE id IN (
-                SELECT MAX(id) FROM speed_tests GROUP BY line_id
+                -- newest successful result per line; newest of any status when a line never succeeded
+                SELECT COALESCE(MAX(CASE WHEN status = 'success' THEN id END), MAX(id))
+                FROM speed_tests GROUP BY line_id
             )
             ORDER BY line_id
             "#

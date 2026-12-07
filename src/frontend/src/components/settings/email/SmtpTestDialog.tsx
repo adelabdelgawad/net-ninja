@@ -8,6 +8,7 @@ import {
   DialogFooter,
 } from '~/components/ui/dialog';
 import type { SmtpConfig } from '~/types';
+import { btnPrimary, inputClass, labelClass } from '~/components/ui/form-styles';
 
 export type TestStatus = 'idle' | 'testing' | 'success' | 'error';
 
@@ -22,8 +23,6 @@ interface SmtpTestDialogProps {
   onTest: () => void;
 }
 
-const inputClass = "h-[28px] w-full px-2 bg-sidebar border border-border text-foreground text-[12px] rounded-none focus:outline-none focus:border-primary placeholder:text-muted-foreground";
-const labelClass = "text-[11px] text-muted-foreground mb-1 block";
 
 export const SmtpTestDialog: Component<SmtpTestDialogProps> = (props) => {
   return (
@@ -33,7 +32,7 @@ export const SmtpTestDialog: Component<SmtpTestDialogProps> = (props) => {
           <DialogTitle>Test SMTP Connection</DialogTitle>
           <button
             type="button"
-            class="text-muted-foreground hover:text-foreground p-0.5 rounded-[2px] hover:bg-white/[0.06] transition-colors"
+            class="text-muted-foreground hover:text-foreground p-0.5 rounded-[2px] hover:bg-foreground/[0.06] transition-colors"
             onClick={() => props.onOpenChange(false)}
           >
             <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 8.707l3.646 3.647.708-.708L8.707 8l3.647-3.646-.708-.708L8 7.293 4.354 3.646l-.708.708L7.293 8l-3.647 3.646.708.708L8 8.707z"/></svg>
@@ -43,7 +42,7 @@ export const SmtpTestDialog: Component<SmtpTestDialogProps> = (props) => {
           Send a test email using <strong class="text-foreground">"{props.config()?.name}"</strong>
         </DialogDescription>
 
-        <div class="px-4 py-3 space-y-3">
+        <div class="px-6 py-3 space-y-4">
           <div>
             <label class={labelClass}>Test Recipient</label>
             <input
@@ -56,7 +55,7 @@ export const SmtpTestDialog: Component<SmtpTestDialogProps> = (props) => {
           </div>
 
           <Show when={props.testStatus() === 'success'}>
-            <div class="flex items-center gap-2 px-3 py-2 rounded-[3px] bg-[#388a34]/15 border border-[#388a34]/30 text-[11px] text-[#4ec9b0]">
+            <div class="flex items-center gap-2 px-3 py-2 rounded-[3px] bg-success/15 border border-success/30 text-[11px] text-success">
               <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
                 <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
               </svg>
@@ -65,7 +64,7 @@ export const SmtpTestDialog: Component<SmtpTestDialogProps> = (props) => {
           </Show>
 
           <Show when={props.testStatus() === 'error'}>
-            <div class="flex items-start gap-2 px-3 py-2 rounded-[3px] bg-[#ef4444]/15 border border-[#ef4444]/30 text-[11px] text-[#ef4444]">
+            <div class="flex items-start gap-2 px-3 py-2 rounded-[3px] bg-destructive/15 border border-destructive/30 text-[11px] text-destructive">
               <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-0.5">
                 <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1a6 6 0 1 1 0 12A6 6 0 0 1 8 2zm-.7 3h1.4L8.4 9H7.6L7.3 5zm.7 5.5a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6z"/>
               </svg>
@@ -77,14 +76,14 @@ export const SmtpTestDialog: Component<SmtpTestDialogProps> = (props) => {
         <DialogFooter>
           <button
             type="button"
-            class="h-[26px] px-3 text-[12px] rounded-[3px] border border-border bg-accent text-foreground hover:bg-accent hover:border-border transition-colors"
+            class={btnPrimary}
             onClick={() => props.onOpenChange(false)}
           >
             Close
           </button>
           <button
             type="button"
-            class="h-[26px] px-3 text-[12px] rounded-[3px] border border-primary bg-primary text-white hover:bg-[#2563eb] hover:border-[#2563eb] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5"
+            class={btnPrimary}
             onClick={props.onTest}
             disabled={props.testStatus() === 'testing' || !props.testRecipient()}
           >

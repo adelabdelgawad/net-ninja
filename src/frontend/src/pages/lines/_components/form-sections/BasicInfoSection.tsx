@@ -1,22 +1,21 @@
 import type { Component } from 'solid-js';
 import type { LineCreate } from '~/types';
+import { formCardClass, formCardTitleClass, inputClass, labelClass } from '~/components/ui/form-styles';
 
 export interface BasicInfoSectionProps {
   formData: LineCreate;
   onUpdateField: (field: keyof LineCreate, value: string) => void;
 }
 
-const inputClass = "h-[34px] w-full px-2 bg-[#1e1e1e] border border-[#3c3c3c] text-[#cccccc] text-[12px] rounded-none focus:outline-none focus:border-[#007acc] placeholder:text-[#555]";
-const labelClass = "text-[11px] text-[#808080] mb-1 block";
 
 export const BasicInfoSection: Component<BasicInfoSectionProps> = (props) => {
   return (
-    <div>
-      <div class="text-[10px] text-[#808080] uppercase tracking-wider font-medium mb-2">Basic Info</div>
-      <div class="grid grid-cols-2 gap-3">
+    <section class={formCardClass}>
+      <h2 class={formCardTitleClass}>Line information</h2>
+      <div class="grid grid-cols-2 gap-x-12 gap-y-5">
         <div>
           <label class={labelClass}>
-            Name <span class="text-[#c72e0f]">*</span>
+            Name <span class="text-destructive">*</span>
           </label>
           <input
             type="text"
@@ -28,7 +27,7 @@ export const BasicInfoSection: Component<BasicInfoSectionProps> = (props) => {
         </div>
         <div>
           <label class={labelClass}>
-            Line Number <span class="text-[#c72e0f]">*</span>
+            Line Number <span class="text-destructive">*</span>
           </label>
           <input
             type="text"
@@ -39,6 +38,6 @@ export const BasicInfoSection: Component<BasicInfoSectionProps> = (props) => {
           />
         </div>
       </div>
-    </div>
+    </section>
   );
 };

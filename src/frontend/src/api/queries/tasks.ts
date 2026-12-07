@@ -171,6 +171,8 @@ export function useExecuteTaskMutation() {
       queryClient.invalidateQueries({ queryKey: queryKeys.taskExecutions.forTask(id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.speedTests.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.quotaResults.all });
+      // The dashboard reads the combined latest report, so it must refresh after a run too
+      queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
     },
   }));
 }

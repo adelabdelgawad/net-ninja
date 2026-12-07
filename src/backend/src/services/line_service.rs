@@ -69,6 +69,13 @@ impl LineService {
         Ok(())
     }
 
+    /// One line including the fields runners need (IP binding, credentials).
+    pub async fn get_with_credentials(pool: &SqlitePool, id: i32) -> AppResult<Line> {
+        LineRepository::get_by_id(pool, id)
+            .await?
+            .ok_or_else(|| AppError::NotFound(format!("Line with id {} not found", id)))
+    }
+
     pub async fn get_all_with_credentials(pool: &SqlitePool) -> AppResult<Vec<Line>> {
         LineRepository::get_all(pool).await
     }

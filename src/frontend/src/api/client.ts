@@ -91,6 +91,8 @@ export const speedTestApi = {
   resultsForLine: (lineId: number, limit = 10) =>
     tauriInvoke<SpeedTestResult[]>('get_speed_tests_for_line', { line_id: lineId, limit }),
   run: () => tauriInvoke<SpeedTestResult>('create_speed_test', {}),
+  /** Runs a real speed test on one line now and returns the stored result. */
+  runForLine: (lineId: number) => tauriInvoke<SpeedTestResult>('run_line_speed_test', { lineId }),
 };
 
 // Email endpoints

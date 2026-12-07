@@ -2,10 +2,9 @@ import { type Component, Show, createResource, For } from 'solid-js';
 import { cn } from '~/lib/utils';
 import { emailsApi, smtpConfigsApi } from '~/api/client';
 import { Checkbox } from '~/components/ui/checkbox';
+import { inputClass, labelClass } from '~/components/ui/form-styles';
+import { SelectMenu } from '~/components/ui/select-menu';
 
-const inputClass = "h-[28px] w-full px-2 bg-[#1e1e1e] border border-[#3c3c3c] text-[#cccccc] text-[12px] rounded-none focus:outline-none focus:border-[#007acc] placeholder:text-[#555]";
-const selectClass = "h-[28px] w-full px-2 bg-[#1e1e1e] border border-[#3c3c3c] text-[#cccccc] text-[12px] rounded-none focus:outline-none focus:border-[#007acc] cursor-pointer";
-const labelClass = "text-[11px] text-[#808080] mb-1 block";
 
 export interface NotificationConfig {
   isEnabled: boolean;
@@ -34,8 +33,7 @@ export const StepNotifications: Component<StepNotificationsProps> = (props) => {
     });
   };
 
-  const handleSmtpChange = (e: Event) => {
-    const value = (e.currentTarget as HTMLSelectElement).value;
+  const handleSmtpChange = (value: string) => {
     props.onChange({
       ...props.value,
       smtpConfigId: value ? parseInt(value, 10) : undefined,
@@ -75,8 +73,8 @@ export const StepNotifications: Component<StepNotificationsProps> = (props) => {
   return (
     <div class="space-y-4">
       <div>
-        <h3 class="text-[13px] font-medium text-[#cccccc] mb-1">Email Notifications</h3>
-        <p class="text-[11px] text-[#808080]">
+        <h3 class="text-[13px] font-medium text-foreground mb-1">Email Notifications</h3>
+        <p class="text-[11px] text-muted-foreground">
           Configure email notifications to be sent after task execution.
         </p>
       </div>
@@ -87,18 +85,18 @@ export const StepNotifications: Component<StepNotificationsProps> = (props) => {
         onClick={handleToggleEnabled}
         class={cn(
           'group relative flex items-start gap-3 px-4 py-3 rounded-[3px] border-2 transition-all cursor-pointer text-left w-full',
-          'bg-[#2d2d2d] hover:bg-[#2d2d2d]/80',
+          'bg-secondary hover:bg-secondary/80',
           props.value.isEnabled
-            ? 'border-[#007acc] ring-2 ring-[#007acc]/30'
-            : 'border-[#3c3c3c] hover:border-[#007acc]/50'
+            ? 'border-primary ring-2 ring-primary/30'
+            : 'border-border hover:border-primary/50'
         )}
       >
         <div
           class={cn(
             'w-10 h-10 rounded-[3px] flex items-center justify-center transition-colors shrink-0',
             props.value.isEnabled
-              ? 'bg-[#007acc] text-white'
-              : 'bg-[#3c3c3c] text-[#808080] group-hover:bg-[#007acc]/20 group-hover:text-[#007acc]'
+              ? 'bg-primary text-white'
+              : 'bg-accent text-muted-foreground group-hover:bg-primary/20 group-hover:text-primary'
           )}
         >
           {props.value.isEnabled ? (
@@ -114,10 +112,10 @@ export const StepNotifications: Component<StepNotificationsProps> = (props) => {
         </div>
 
         <div class="flex-1">
-          <h4 class="text-[12px] font-medium text-[#cccccc] mb-0.5">
+          <h4 class="text-[12px] font-medium text-foreground mb-0.5">
             {props.value.isEnabled ? 'Notifications Enabled' : 'Notifications Disabled'}
           </h4>
-          <p class="text-[11px] text-[#808080] leading-relaxed">
+          <p class="text-[11px] text-muted-foreground leading-relaxed">
             {props.value.isEnabled
               ? 'Email notifications will be sent after each task execution'
               : 'Click to enable email notifications for this task'}
@@ -126,7 +124,7 @@ export const StepNotifications: Component<StepNotificationsProps> = (props) => {
 
         {props.value.isEnabled && (
           <div class="absolute top-3 right-3">
-            <div class="w-5 h-5 rounded-full bg-[#007acc] flex items-center justify-center">
+            <div class="w-5 h-5 rounded-full bg-primary flex items-center justify-center">
               <svg class="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width={3} d="M5 13l4 4L19 7" />
               </svg>
@@ -137,8 +135,8 @@ export const StepNotifications: Component<StepNotificationsProps> = (props) => {
 
       {/* Configuration (shown when enabled) */}
       <Show when={props.value.isEnabled}>
-        <div class="space-y-4 px-4 py-3 bg-[#252525] border border-[#3c3c3c] rounded-[3px]">
-          <h4 class="text-[11px] font-medium text-[#cccccc] flex items-center gap-2">
+        <div class="space-y-4 px-4 py-3 bg-secondary border border-border rounded-[3px]">
+          <h4 class="text-[11px] font-medium text-foreground flex items-center gap-2">
             <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
               <path d="M.05 3.555A2 2 0 0 1 2 2h12a2 2 0 0 1 1.95 1.555L8 8.414.05 3.555ZM0 4.697v7.104l5.803-3.558L0 4.697ZM6.761 8.83l-6.57 4.027A2 2 0 0 0 2 14h12a2 2 0 0 0 1.808-1.144l-6.57-4.027L8 9.586l-1.239-.757Zm3.436-.586L16 11.801V4.697l-5.803 3.546Z"/>
             </svg>
@@ -148,20 +146,15 @@ export const StepNotifications: Component<StepNotificationsProps> = (props) => {
           {/* SMTP Server Selection */}
           <div>
             <label class={labelClass}>SMTP Server</label>
-            <select
-              class={selectClass}
+            <SelectMenu
+              ariaLabel="SMTP server"
+              placeholder="Select SMTP server…"
+              options={(smtpConfigs()?.filter((c) => c.isActive) ?? []).map((c) => ({ value: String(c.id), label: c.name }))}
               value={props.value.smtpConfigId?.toString() ?? ''}
               onChange={handleSmtpChange}
-            >
-              <option value="">Select SMTP server...</option>
-              <For each={smtpConfigs()?.filter(c => c.isActive) ?? []}>
-                {(config) => (
-                  <option value={config.id.toString()}>{config.name}</option>
-                )}
-              </For>
-            </select>
+            />
             <Show when={!smtpConfigs.loading && smtpConfigs()?.length === 0}>
-              <p class="text-[10px] text-[#c72e0f] mt-1">
+              <p class="text-[10px] text-destructive mt-1">
                 No SMTP servers configured. Please add one in Email Settings.
               </p>
             </Show>
@@ -186,23 +179,23 @@ export const StepNotifications: Component<StepNotificationsProps> = (props) => {
               <Show
                 when={!emails.loading && activeEmails().length > 0}
                 fallback={
-                  <p class="text-[11px] text-[#808080] py-1">
+                  <p class="text-[11px] text-muted-foreground py-1">
                     {emails.loading ? 'Loading recipients...' : 'No active email recipients found.'}
                   </p>
                 }
               >
                 <For each={activeEmails()}>
                   {(email) => (
-                    <label class="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-[#2d2d2d] cursor-pointer transition-colors">
+                    <label class="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-secondary cursor-pointer transition-colors">
                       <Checkbox
                         checked={props.value.toRecipientIds.includes(email.id)}
                         onChange={() => handleToRecipientToggle(email.id)}
                       />
                       <div class="flex-1 min-w-0">
-                        <div class="text-[11px] font-medium text-[#cccccc] truncate">
+                        <div class="text-[11px] font-medium text-foreground truncate">
                           {email.name || 'Unnamed'}
                         </div>
-                        <div class="text-[10px] text-[#808080] truncate">
+                        <div class="text-[10px] text-muted-foreground truncate">
                           {email.recipient}
                         </div>
                       </div>
@@ -220,16 +213,16 @@ export const StepNotifications: Component<StepNotificationsProps> = (props) => {
               <Show when={!emails.loading && activeEmails().length > 0}>
                 <For each={activeEmails()}>
                   {(email) => (
-                    <label class="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-[#2d2d2d] cursor-pointer transition-colors">
+                    <label class="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-secondary cursor-pointer transition-colors">
                       <Checkbox
                         checked={props.value.ccRecipientIds.includes(email.id)}
                         onChange={() => handleCcRecipientToggle(email.id)}
                       />
                       <div class="flex-1 min-w-0">
-                        <div class="text-[11px] font-medium text-[#cccccc] truncate">
+                        <div class="text-[11px] font-medium text-foreground truncate">
                           {email.name || 'Unnamed'}
                         </div>
-                        <div class="text-[10px] text-[#808080] truncate">
+                        <div class="text-[10px] text-muted-foreground truncate">
                           {email.recipient}
                         </div>
                       </div>

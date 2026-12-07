@@ -88,8 +88,8 @@ export const StepRunMode: Component<StepRunModeProps> = (props) => {
   return (
     <div class="space-y-6">
       <div>
-        <h3 class="text-lg font-medium text-[#cccccc] mb-2">Run Mode</h3>
-        <p class="text-sm text-[#808080]">
+        <h3 class="text-lg font-medium text-foreground mb-2">Run Mode</h3>
+        <p class="text-sm text-muted-foreground">
           Choose when and how often this task should run.
         </p>
       </div>
@@ -101,35 +101,35 @@ export const StepRunMode: Component<StepRunModeProps> = (props) => {
           onClick={() => handleRunModeChange('one_time')}
           class={cn(
             'group relative flex flex-col items-start gap-3 p-5 rounded-lg border-2 transition-all cursor-pointer text-left',
-            'bg-[#2d2d2d] hover:bg-[#2d2d2d]/80',
+            'bg-secondary hover:bg-secondary/80',
             props.runMode === 'one_time'
-              ? 'border-[#007acc] ring-2 ring-[#007acc]/30'
-              : 'border-[#3c3c3c] hover:border-[#007acc]/50'
+              ? 'border-primary ring-2 ring-primary/30'
+              : 'border-border hover:border-primary/50'
           )}
         >
           <div
             class={cn(
               'w-12 h-12 rounded-lg flex items-center justify-center transition-colors',
               props.runMode === 'one_time'
-                ? 'bg-[#007acc] text-white'
-                : 'bg-[#3c3c3c] text-[#808080] group-hover:bg-[#007acc]/20 group-hover:text-[#007acc]'
+                ? 'bg-primary text-white'
+                : 'bg-accent text-muted-foreground group-hover:bg-primary/20 group-hover:text-primary'
             )}
           >
             <Play class="w-6 h-6" />
           </div>
 
           <div class="flex-1">
-            <h4 class="text-base font-medium text-[#cccccc] mb-1">
+            <h4 class="text-base font-medium text-foreground mb-1">
               One Time
             </h4>
-            <p class="text-sm text-[#808080] leading-relaxed">
+            <p class="text-sm text-muted-foreground leading-relaxed">
               Run this task once, manually triggered when needed.
             </p>
           </div>
 
           {props.runMode === 'one_time' && (
             <div class="absolute top-3 right-3">
-              <div class="w-5 h-5 rounded-full bg-[#007acc] flex items-center justify-center">
+              <div class="w-5 h-5 rounded-full bg-primary flex items-center justify-center">
                 <svg class="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width={3} d="M5 13l4 4L19 7" />
                 </svg>
@@ -143,35 +143,35 @@ export const StepRunMode: Component<StepRunModeProps> = (props) => {
           onClick={() => handleRunModeChange('scheduled')}
           class={cn(
             'group relative flex flex-col items-start gap-3 p-5 rounded-lg border-2 transition-all cursor-pointer text-left',
-            'bg-[#2d2d2d] hover:bg-[#2d2d2d]/80',
+            'bg-secondary hover:bg-secondary/80',
             props.runMode === 'scheduled'
-              ? 'border-[#007acc] ring-2 ring-[#007acc]/30'
-              : 'border-[#3c3c3c] hover:border-[#007acc]/50'
+              ? 'border-primary ring-2 ring-primary/30'
+              : 'border-border hover:border-primary/50'
           )}
         >
           <div
             class={cn(
               'w-12 h-12 rounded-lg flex items-center justify-center transition-colors',
               props.runMode === 'scheduled'
-                ? 'bg-[#007acc] text-white'
-                : 'bg-[#3c3c3c] text-[#808080] group-hover:bg-[#007acc]/20 group-hover:text-[#007acc]'
+                ? 'bg-primary text-white'
+                : 'bg-accent text-muted-foreground group-hover:bg-primary/20 group-hover:text-primary'
             )}
           >
             <Calendar class="w-6 h-6" />
           </div>
 
           <div class="flex-1">
-            <h4 class="text-base font-medium text-[#cccccc] mb-1">
+            <h4 class="text-base font-medium text-foreground mb-1">
               Scheduled
             </h4>
-            <p class="text-sm text-[#808080] leading-relaxed">
+            <p class="text-sm text-muted-foreground leading-relaxed">
               Run this task automatically on a recurring schedule.
             </p>
           </div>
 
           {props.runMode === 'scheduled' && (
             <div class="absolute top-3 right-3">
-              <div class="w-5 h-5 rounded-full bg-[#007acc] flex items-center justify-center">
+              <div class="w-5 h-5 rounded-full bg-primary flex items-center justify-center">
                 <svg class="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width={3} d="M5 13l4 4L19 7" />
                 </svg>
@@ -183,15 +183,15 @@ export const StepRunMode: Component<StepRunModeProps> = (props) => {
 
       {/* Schedule Configuration (shown when scheduled mode is selected) */}
       <Show when={props.runMode === 'scheduled'}>
-        <div class="space-y-4 p-5 bg-[#252525] border border-[#3c3c3c] rounded-lg">
-          <h4 class="text-sm font-medium text-[#cccccc] flex items-center gap-2">
+        <div class="space-y-4 p-5 bg-secondary border border-border rounded-lg">
+          <h4 class="text-sm font-medium text-foreground flex items-center gap-2">
             <Calendar class="w-4 h-4" />
             Schedule Configuration
           </h4>
 
           {/* Day Selection */}
           <div>
-            <label class="text-xs font-medium text-[#cccccc] mb-2 block">
+            <label class="text-xs font-medium text-foreground mb-2 block">
               Days of Week
             </label>
             <div class="flex flex-wrap gap-2">
@@ -203,8 +203,8 @@ export const StepRunMode: Component<StepRunModeProps> = (props) => {
                     class={cn(
                       'px-3 py-2 rounded-md text-xs font-medium transition-colors border',
                       selectedDays().includes(day.value)
-                        ? 'bg-[#007acc] border-[#007acc] text-white'
-                        : 'bg-[#2d2d2d] border-[#3c3c3c] text-[#cccccc] hover:border-[#007acc]/50'
+                        ? 'bg-primary border-primary text-white'
+                        : 'bg-secondary border-border text-foreground hover:border-primary/50'
                     )}
                   >
                     {day.label}
@@ -213,7 +213,7 @@ export const StepRunMode: Component<StepRunModeProps> = (props) => {
               </For>
             </div>
             <Show when={selectedDays().length === 0}>
-              <p class="text-xs text-[#c72e0f] mt-2">
+              <p class="text-xs text-destructive mt-2">
                 Please select at least one day.
               </p>
             </Show>
@@ -222,7 +222,7 @@ export const StepRunMode: Component<StepRunModeProps> = (props) => {
           {/* Time Selection */}
           <div>
             <div class="flex items-center justify-between mb-2">
-              <label class="text-xs font-medium text-[#cccccc] flex items-center gap-2">
+              <label class="text-xs font-medium text-foreground flex items-center gap-2">
                 <Clock class="w-4 h-4" />
                 Times
               </label>
@@ -231,7 +231,7 @@ export const StepRunMode: Component<StepRunModeProps> = (props) => {
                 onClick={addTime}
                 class={cn(
                   'flex items-center gap-1 px-2 py-1 text-xs font-medium rounded transition-colors',
-                  'bg-[#007acc]/20 text-[#007acc] hover:bg-[#007acc]/30'
+                  'bg-primary/20 text-primary hover:bg-primary/30'
                 )}
               >
                 <Plus class="w-3 h-3" />
@@ -253,7 +253,7 @@ export const StepRunMode: Component<StepRunModeProps> = (props) => {
                         onClick={() => removeTime(index())}
                         class={cn(
                           'p-2 rounded-md transition-colors',
-                          'bg-[#3c3c3c] text-[#808080] hover:bg-[#c72e0f]/20 hover:text-[#c72e0f]'
+                          'bg-accent text-muted-foreground hover:bg-destructive/20 hover:text-destructive'
                         )}
                         title="Remove time"
                       >
@@ -268,11 +268,11 @@ export const StepRunMode: Component<StepRunModeProps> = (props) => {
 
           {/* Schedule Preview */}
           <Show when={selectedDays().length > 0 && times().length > 0}>
-            <div class="bg-[#2d2d2d] border border-[#3c3c3c] rounded-md p-3">
-              <p class="text-xs text-[#cccccc] mb-1">
+            <div class="bg-secondary border border-border rounded-md p-3">
+              <p class="text-xs text-foreground mb-1">
                 <strong>Schedule Preview:</strong>
               </p>
-              <p class="text-xs text-[#808080]">
+              <p class="text-xs text-muted-foreground">
                 Runs every{' '}
                 {selectedDays()
                   .map(d => DAYS_OF_WEEK.find(day => day.value === d)?.label)

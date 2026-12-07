@@ -66,7 +66,9 @@ impl QuotaResultRepository {
         let rows = sqlx::query_as::<_, QuotaResultRow>(
             r#"
             SELECT * FROM quota_results WHERE id IN (
-                SELECT MAX(id) FROM quota_results GROUP BY line_id
+                -- newest successful result per line; newest of any status when a line never succeeded
+                SELECT COALESCE(MAX(CASE WHEN status = 'success' THEN id END), MAX(id))
+                FROM quota_results GROUP BY line_id
             )
             ORDER BY line_id
             "#

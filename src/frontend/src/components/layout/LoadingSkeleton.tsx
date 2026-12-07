@@ -3,38 +3,14 @@ import { type Component, Index } from 'solid-js';
 export const LoadingSkeleton: Component = () => {
   return (
     <div class="flex h-screen w-screen overflow-hidden">
-      {/* Sidebar Skeleton */}
-      <div class="sidebar-nav flex h-full w-56 flex-col bg-sidebar">
-        {/* Header */}
-        <div class="flex h-14 items-center px-4">
-          <div class="h-5 w-20 animate-pulse rounded bg-white/10" />
-        </div>
-
-        {/* Navigation section */}
-        <div class="flex flex-1 flex-col px-3 py-1">
-          <div class="flex flex-col gap-0.5">
-            <Index each={[1, 2, 3, 4, 5, 6, 7]}>
-              {() => (
-                <div class="flex items-center gap-3 rounded-lg px-3 py-2">
-                  <div class="h-[18px] w-[18px] animate-pulse rounded bg-white/10" />
-                  <div class="h-4 w-20 animate-pulse rounded bg-white/10" />
-                </div>
-              )}
-            </Index>
-          </div>
-        </div>
-
-        {/* Bottom section */}
-        <div class="px-3 pb-3 space-y-0.5">
-          <div class="flex items-center gap-3 rounded-lg px-3 py-2">
-            <div class="h-[18px] w-[18px] animate-pulse rounded bg-white/10" />
-            <div class="h-4 w-16 animate-pulse rounded bg-white/10" />
-          </div>
-          <div class="flex items-center gap-3 rounded-lg px-3 py-2">
-            <div class="h-[18px] w-[18px] animate-pulse rounded bg-white/10" />
-            <div class="h-4 w-12 animate-pulse rounded bg-white/10" />
-          </div>
-        </div>
+      {/* Sidebar Skeleton (icon rail) */}
+      <div class="sidebar-nav flex h-full w-[60px] shrink-0 flex-col items-center gap-1.5 bg-sidebar py-3">
+        <Index each={[1, 2, 3, 4, 5, 6]}>
+          {() => <div class="h-10 w-10 animate-pulse rounded-[10px] bg-foreground/10" />}
+        </Index>
+        <div class="flex-1" />
+        <div class="h-10 w-10 animate-pulse rounded-[10px] bg-foreground/10" />
+        <div class="h-10 w-10 animate-pulse rounded-[10px] bg-foreground/10" />
       </div>
 
       {/* Main content area */}

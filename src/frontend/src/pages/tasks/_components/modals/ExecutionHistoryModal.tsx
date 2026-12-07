@@ -11,6 +11,8 @@ import { formatDateTime } from '~/lib/date';
 import type { Task, TaskExecutionResponse } from '~/types';
 import { taskExecutionsApi, taskNotificationApi, emailsApi, smtpConfigsApi } from '~/api/client';
 import { showToast } from '~/components/ui/toast';
+import { btnPrimary, selectClass } from '~/components/ui/form-styles';
+import { SelectMenu } from '~/components/ui/select-menu';
 
 export interface ExecutionHistoryModalProps {
   open: boolean;
@@ -22,25 +24,25 @@ const StatusIcon: Component<{ status: string }> = (props) => {
   switch (props.status) {
     case 'completed':
       return (
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="#4ec9b0">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="var(--success)">
           <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
         </svg>
       );
     case 'failed':
       return (
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="#c72e0f">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="var(--destructive)">
           <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1a6 6 0 1 1 0 12A6 6 0 0 1 8 2zm-.7 3h1.4L8.4 9H7.6L7.3 5zm.7 5.5a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6z"/>
         </svg>
       );
     case 'running':
       return (
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="#dcdcaa">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="var(--warning)">
           <circle cx="8" cy="8" r="3" />
         </svg>
       );
     default:
       return (
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="#808080">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="var(--muted-foreground)">
           <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z"/>
           <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/>
         </svg>
@@ -52,20 +54,20 @@ const TriggerIcon: Component<{ trigger: string }> = (props) => {
   switch (props.trigger) {
     case 'manual':
       return (
-        <svg width="12" height="12" viewBox="0 0 16 16" fill="#007acc">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="var(--primary)">
           <path d="M10.804 8 5 4.633v6.734L10.804 8zm.792-.696a.802.802 0 0 1 0 1.392l-6.363 3.692C4.713 12.69 4 12.345 4 11.692V4.308c0-.653.713-.998 1.233-.696l6.363 3.692z"/>
         </svg>
       );
     case 'scheduler':
       return (
-        <svg width="12" height="12" viewBox="0 0 16 16" fill="#4ec9b0">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="var(--success)">
           <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z"/>
           <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/>
         </svg>
       );
     default:
       return (
-        <svg width="12" height="12" viewBox="0 0 16 16" fill="#808080">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="var(--muted-foreground)">
           <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z"/>
           <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/>
         </svg>
@@ -80,7 +82,6 @@ const formatDuration = (ms: number | null) => {
   return `${Math.floor(ms / 60000)}m ${Math.floor((ms % 60000) / 1000)}s`;
 };
 
-const selectClass = "h-[28px] w-full px-2 bg-[#1e1e1e] border border-[#3c3c3c] text-[#cccccc] text-[12px] rounded-none focus:outline-none focus:border-[#007acc] cursor-pointer";
 
 // --- Resend Email Dialog ---
 
@@ -160,7 +161,7 @@ const ResendEmailDialog: Component<ResendEmailDialogProps> = (props) => {
           </DialogTitle>
           <button
             type="button"
-            class="text-[#808080] hover:text-[#cccccc] p-0.5 rounded-[2px] hover:bg-white/[0.06] transition-colors"
+            class="text-muted-foreground hover:text-foreground p-0.5 rounded-[2px] hover:bg-foreground/[0.06] transition-colors"
             onClick={resetAndClose}
           >
             <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 8.707l3.646 3.647.708-.708L8.707 8l3.647-3.646-.708-.708L8 7.293 4.354 3.646l-.708.708L7.293 8l-3.647 3.646.708.708L8 8.707z"/></svg>
@@ -169,32 +170,25 @@ const ResendEmailDialog: Component<ResendEmailDialogProps> = (props) => {
 
         <div class="px-4 py-3 space-y-3">
           {/* Execution info */}
-          <div class="px-2 py-1.5 bg-[#2d2d2d] border border-[#3c3c3c] rounded-[3px] text-[11px] text-[#808080]">
-            Execution: <span class="text-[#cccccc]">{props.executionLabel}</span>
+          <div class="px-2 py-1.5 bg-secondary border border-border rounded-[3px] text-[11px] text-muted-foreground">
+            Execution: <span class="text-foreground">{props.executionLabel}</span>
           </div>
 
           {/* SMTP Server */}
           <div>
-            <label class="text-[10px] text-[#cccccc] mb-1 block">SMTP Server (Sender)</label>
-            <select
-              class={selectClass}
+            <label class="text-[10px] text-foreground mb-1 block">SMTP Server (Sender)</label>
+            <SelectMenu
+              ariaLabel="SMTP server (sender)"
+              placeholder="Select SMTP server…"
+              options={activeSmtpConfigs().map((c) => ({ value: String(c.id), label: `${c.name} (${c.senderEmail})` }))}
               value={smtpId()?.toString() ?? ''}
-              onChange={(e) => setSmtpId(e.currentTarget.value ? parseInt(e.currentTarget.value, 10) : undefined)}
-            >
-              <option value="">Select SMTP server...</option>
-              <For each={activeSmtpConfigs()}>
-                {(config) => (
-                  <option value={config.id.toString()}>
-                    {config.name} ({config.senderEmail})
-                  </option>
-                )}
-              </For>
-            </select>
+              onChange={(v) => setSmtpId(v ? parseInt(v, 10) : undefined)}
+            />
           </div>
 
           {/* Email Subject */}
           <div>
-            <label class="text-[10px] text-[#cccccc] mb-1 block">Subject</label>
+            <label class="text-[10px] text-foreground mb-1 block">Subject</label>
             <input
               type="text"
               class={selectClass}
@@ -206,24 +200,24 @@ const ResendEmailDialog: Component<ResendEmailDialogProps> = (props) => {
 
           {/* To Recipients */}
           <div>
-            <label class="text-[10px] text-[#cccccc] mb-1 block">To Recipients</label>
+            <label class="text-[10px] text-foreground mb-1 block">To Recipients</label>
             <div class="space-y-1 max-h-[100px] overflow-y-auto pr-2">
               <Show
                 when={!emails.loading && activeEmails().length > 0}
-                fallback={<p class="text-[10px] text-[#808080] py-1">{emails.loading ? 'Loading...' : 'No recipients configured'}</p>}
+                fallback={<p class="text-[10px] text-muted-foreground py-1">{emails.loading ? 'Loading...' : 'No recipients configured'}</p>}
               >
                 <For each={activeEmails()}>
                   {(email) => (
-                    <label class="flex items-center gap-2 px-2 py-1 rounded hover:bg-[#2d2d2d] cursor-pointer transition-colors">
+                    <label class="flex items-center gap-2 px-2 py-1 rounded hover:bg-secondary cursor-pointer transition-colors">
                       <Checkbox
                         checked={toIds().includes(email.id)}
                         onChange={() => handleToggleTo(email.id)}
                       />
                       <div class="flex-1 min-w-0">
-                        <div class="text-[11px] text-[#cccccc] truncate">
+                        <div class="text-[11px] text-foreground truncate">
                           {email.name || 'Unnamed'}
                         </div>
-                        <div class="text-[10px] text-[#808080] truncate">
+                        <div class="text-[10px] text-muted-foreground truncate">
                           {email.recipient}
                         </div>
                       </div>
@@ -236,21 +230,21 @@ const ResendEmailDialog: Component<ResendEmailDialogProps> = (props) => {
 
           {/* CC Recipients */}
           <div>
-            <label class="text-[10px] text-[#cccccc] mb-1 block">CC Recipients (optional)</label>
+            <label class="text-[10px] text-foreground mb-1 block">CC Recipients (optional)</label>
             <div class="space-y-1 max-h-[80px] overflow-y-auto pr-2">
               <Show when={!emails.loading && activeEmails().length > 0}>
                 <For each={activeEmails()}>
                   {(email) => (
-                    <label class="flex items-center gap-2 px-2 py-1 rounded hover:bg-[#2d2d2d] cursor-pointer transition-colors">
+                    <label class="flex items-center gap-2 px-2 py-1 rounded hover:bg-secondary cursor-pointer transition-colors">
                       <Checkbox
                         checked={ccIds().includes(email.id)}
                         onChange={() => handleToggleCc(email.id)}
                       />
                       <div class="flex-1 min-w-0">
-                        <div class="text-[11px] text-[#cccccc] truncate">
+                        <div class="text-[11px] text-foreground truncate">
                           {email.name || 'Unnamed'}
                         </div>
-                        <div class="text-[10px] text-[#808080] truncate">
+                        <div class="text-[10px] text-muted-foreground truncate">
                           {email.recipient}
                         </div>
                       </div>
@@ -263,17 +257,17 @@ const ResendEmailDialog: Component<ResendEmailDialogProps> = (props) => {
         </div>
 
         {/* Footer */}
-        <div class="flex justify-end gap-2 border-t border-[#3c3c3c] px-4 py-2.5">
+        <div class="flex justify-end gap-2 border-t border-border px-4 py-2.5">
           <button
             type="button"
-            class="h-[26px] px-3 text-[12px] rounded-[3px] border border-[#3c3c3c] bg-[#2d2d2d] text-[#cccccc] hover:bg-[#3c3c3c] hover:border-[#808080] transition-colors"
+            class={btnPrimary}
             onClick={resetAndClose}
           >
             Cancel
           </button>
           <button
             type="button"
-            class="h-[26px] px-3 text-[12px] rounded-[3px] border border-[#007acc] bg-[#007acc] text-white hover:bg-[#1a85c4] hover:border-[#1a85c4] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5"
+            class={btnPrimary}
             onClick={handleSend}
             disabled={sending() || !smtpId() || toIds().length === 0}
           >
@@ -303,30 +297,30 @@ const ExecutionRow: Component<{ execution: TaskExecutionResponse; onResend?: (ex
   const executionLabel = () => `${formatDateTime(props.execution.startedAt)} - ${props.execution.status}`;
 
   return (
-    <div class="border border-[#3c3c3c] rounded-[3px] overflow-hidden">
+    <div class="border border-border rounded-[3px] overflow-hidden">
       {/* Execution Header */}
       <button
         type="button"
         onClick={() => setExpanded(!expanded())}
         class={cn(
           'w-full flex items-center justify-between px-3 py-2 text-left transition-colors',
-          'hover:bg-[#2d2d2d]/80',
-          expanded() && 'bg-[#2d2d2d]'
+          'hover:bg-secondary/80',
+          expanded() && 'bg-secondary'
         )}
       >
         <div class="flex items-center gap-2">
           <StatusIcon status={props.execution.status} />
           <div>
             <div class="flex items-center gap-2">
-              <span class="text-[12px] font-medium text-[#cccccc]">
+              <span class="text-[12px] font-medium text-foreground">
                 {formatDateTime(props.execution.startedAt)}
               </span>
-              <div class="flex items-center gap-1 text-[11px] text-[#808080]">
+              <div class="flex items-center gap-1 text-[11px] text-muted-foreground">
                 <TriggerIcon trigger={props.execution.triggeredBy} />
                 <span>{props.execution.triggeredBy}</span>
               </div>
             </div>
-            <div class="text-[11px] text-[#808080] flex items-center gap-2 mt-0.5">
+            <div class="text-[11px] text-muted-foreground flex items-center gap-2 mt-0.5">
               <Show when={props.execution.resultSummary}>
                 <span>
                   {props.execution.resultSummary!.successCount} succeeded,{' '}
@@ -334,7 +328,7 @@ const ExecutionRow: Component<{ execution: TaskExecutionResponse; onResend?: (ex
                 </span>
               </Show>
               <Show when={props.execution.durationMs !== null}>
-                <span class="text-[#606060]">•</span>
+                <span class="text-muted-foreground">•</span>
                 <span>{formatDuration(props.execution.durationMs)}</span>
               </Show>
             </div>
@@ -344,7 +338,7 @@ const ExecutionRow: Component<{ execution: TaskExecutionResponse; onResend?: (ex
           <Show when={props.onResend && props.execution.status !== 'running'}>
             <button
               type="button"
-              class="p-1 rounded-[2px] text-[#808080] hover:text-[#cccccc] hover:bg-white/[0.06] transition-colors"
+              class="p-1 rounded-[2px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] transition-colors"
               title="Send email for this execution"
               onClick={(e) => {
                 e.stopPropagation();
@@ -359,19 +353,19 @@ const ExecutionRow: Component<{ execution: TaskExecutionResponse; onResend?: (ex
           <span
             class={cn(
               'px-2 py-0.5 rounded text-[11px] font-medium',
-              props.execution.status === 'completed' && 'bg-[#4ec9b0]/20 text-[#4ec9b0]',
-              props.execution.status === 'failed' && 'bg-[#c72e0f]/20 text-[#c72e0f]',
-              props.execution.status === 'running' && 'bg-[#dcdcaa]/20 text-[#dcdcaa]'
+              props.execution.status === 'completed' && 'bg-success/20 text-success',
+              props.execution.status === 'failed' && 'bg-destructive/20 text-destructive',
+              props.execution.status === 'running' && 'bg-warning/20 text-warning'
             )}
           >
             {props.execution.status}
           </span>
           {expanded() ? (
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="#808080">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="var(--muted-foreground)">
               <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
             </svg>
           ) : (
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="#808080">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="var(--muted-foreground)">
               <path fill-rule="evenodd" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/>
             </svg>
           )}
@@ -380,10 +374,10 @@ const ExecutionRow: Component<{ execution: TaskExecutionResponse; onResend?: (ex
 
       {/* Expanded Details */}
       <Show when={expanded()}>
-        <div class="border-t border-[#3c3c3c] bg-[#252525] px-3 py-2">
+        <div class="border-t border-border bg-secondary px-3 py-2">
           {/* Error Message */}
           <Show when={props.execution.errorMessage}>
-            <div class="mb-2 px-2 py-1.5 bg-[#c72e0f]/10 border border-[#c72e0f]/30 rounded text-[11px] text-[#c72e0f]">
+            <div class="mb-2 px-2 py-1.5 bg-destructive/10 border border-destructive/30 rounded text-[11px] text-destructive">
               {props.execution.errorMessage}
             </div>
           </Show>
@@ -391,7 +385,7 @@ const ExecutionRow: Component<{ execution: TaskExecutionResponse; onResend?: (ex
           {/* Line Results */}
           <Show when={props.execution.lineResults.length > 0}>
             <div class="space-y-2">
-              <div class="text-[10px] text-[#808080] uppercase tracking-wider font-medium">
+              <div class="text-[10px] text-muted-foreground font-medium">
                 Line Results
               </div>
               <div class="space-y-1">
@@ -400,22 +394,22 @@ const ExecutionRow: Component<{ execution: TaskExecutionResponse; onResend?: (ex
                     <div
                       class={cn(
                         'flex items-center justify-between px-2 py-1.5 rounded-[2px]',
-                        'bg-[#2d2d2d] border border-[#3c3c3c]'
+                        'bg-secondary border border-border'
                       )}
                     >
                       <div class="flex items-center gap-2">
                         <StatusIcon status={result.status} />
-                        <span class="text-[12px] text-[#cccccc]">{result.lineName}</span>
-                        <span class="text-[11px] text-[#808080]">
+                        <span class="text-[12px] text-foreground">{result.lineName}</span>
+                        <span class="text-[11px] text-muted-foreground">
                           {result.taskType === 'speed_test' ? 'Speed' : 'Quota'}
                         </span>
                       </div>
-                      <div class="flex items-center gap-3 text-[11px] text-[#808080]">
+                      <div class="flex items-center gap-3 text-[11px] text-muted-foreground">
                         <Show when={result.durationMs !== null}>
                           <span>{formatDuration(result.durationMs)}</span>
                         </Show>
                         <Show when={result.errorMessage}>
-                          <span class="text-[#c72e0f] max-w-[200px] truncate">
+                          <span class="text-destructive max-w-[200px] truncate">
                             {result.errorMessage}
                           </span>
                         </Show>
@@ -428,7 +422,7 @@ const ExecutionRow: Component<{ execution: TaskExecutionResponse; onResend?: (ex
           </Show>
 
           <Show when={props.execution.lineResults.length === 0}>
-            <div class="text-[11px] text-[#808080] text-center py-2">
+            <div class="text-[11px] text-muted-foreground text-center py-2">
               No detailed results available
             </div>
           </Show>
@@ -473,14 +467,14 @@ export const ExecutionHistoryModal: Component<ExecutionHistoryModalProps> = (pro
             <DialogTitle>
               Execution History
               <Show when={props.task}>
-                <span class="font-normal text-[#808080] ml-2">
+                <span class="font-normal text-muted-foreground ml-2">
                   for {props.task!.name}
                 </span>
               </Show>
             </DialogTitle>
             <button
               type="button"
-              class="text-[#808080] hover:text-[#cccccc] p-0.5 rounded-[2px] hover:bg-white/[0.06] transition-colors"
+              class="text-muted-foreground hover:text-foreground p-0.5 rounded-[2px] hover:bg-foreground/[0.06] transition-colors"
               onClick={() => props.onOpenChange(false)}
             >
               <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 8.707l3.646 3.647.708-.708L8.707 8l3.647-3.646-.708-.708L8 7.293 4.354 3.646l-.708.708L7.293 8l-3.647 3.646.708.708L8 8.707z"/></svg>
@@ -489,7 +483,7 @@ export const ExecutionHistoryModal: Component<ExecutionHistoryModalProps> = (pro
 
           <div class="px-4 py-3">
             <Show when={executions.loading}>
-              <div class="text-center py-8 text-[12px] text-[#808080]">
+              <div class="text-center py-8 text-[12px] text-muted-foreground">
                 Loading execution history...
               </div>
             </Show>
@@ -509,29 +503,29 @@ export const ExecutionHistoryModal: Component<ExecutionHistoryModalProps> = (pro
 
             <Show when={!executions.loading && executions()?.length === 0}>
               <div class="text-center py-8">
-                <svg width="48" height="48" viewBox="0 0 16 16" fill="#3c3c3c" class="mx-auto mb-3">
+                <svg width="48" height="48" viewBox="0 0 16 16" fill="var(--muted-foreground)" class="mx-auto mb-3">
                   <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z"/>
                   <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/>
                 </svg>
-                <p class="text-[12px] text-[#808080]">No executions yet</p>
-                <p class="text-[11px] text-[#606060] mt-1">
+                <p class="text-[12px] text-muted-foreground">No executions yet</p>
+                <p class="text-[11px] text-muted-foreground mt-1">
                   Run the task to see execution history here
                 </p>
               </div>
             </Show>
           </div>
 
-          <div class="flex items-center justify-between border-t border-[#3c3c3c] px-4 py-2.5">
+          <div class="flex items-center justify-between border-t border-border px-4 py-2.5">
             <button
               type="button"
-              class="h-[26px] px-3 text-[12px] rounded-[3px] border border-[#3c3c3c] bg-[#2d2d2d] text-[#cccccc] hover:bg-[#3c3c3c] hover:border-[#808080] transition-colors"
+              class={btnPrimary}
               onClick={() => refetch()}
             >
               Refresh
             </button>
             <button
               type="button"
-              class="h-[26px] px-3 text-[12px] rounded-[3px] border border-[#3c3c3c] bg-[#2d2d2d] text-[#cccccc] hover:bg-[#3c3c3c] hover:border-[#808080] transition-colors"
+              class={btnPrimary}
               onClick={() => props.onOpenChange(false)}
             >
               Close

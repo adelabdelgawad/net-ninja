@@ -12,23 +12,38 @@ import {
   type ChartConfiguration,
 } from 'chart.js';
 import type { SpeedTestResult } from '~/types';
+import { getSettingsStore } from '~/stores/SettingsStore';
 
 // Register required Chart.js components (category scale for string labels on x-axis)
 Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Tooltip, Legend, Filler);
 
 // Distinct colors for up to 10 lines
+// Distinct colors for up to 10 lines, led by the MyWE purple and magenta; readable on light and dark.
 const LINE_COLORS = [
-  '#3584e4', // blue (primary)
-  '#4ec9b0', // teal/green
-  '#dcdcaa', // yellow
-  '#c586c0', // purple
-  '#ce9178', // orange
-  '#569cd6', // light blue
-  '#d16969', // salmon
-  '#b5cea8', // lime
-  '#d4d4d4', // silver
-  '#9cdcfe', // sky
+  '#8E3BAE', // purple (brand)
+  '#D6037A', // magenta (brand-2)
+  '#2E9E48', // green
+  '#E8A317', // amber
+  '#1F8FD6', // blue
+  '#E85D2A', // orange
+  '#14A3A3', // teal
+  '#7A5AF8', // violet
+  '#C2185B', // rose
+  '#607D8B', // slate
 ];
+
+/** Chart chrome colors read from the active theme's CSS variables. */
+const themeColors = () => {
+  const css = getComputedStyle(document.documentElement);
+  const v = (name: string) => css.getPropertyValue(name).trim();
+  return {
+    text: v('--muted-foreground'),
+    grid: v('--border'),
+    tooltipBg: v('--popover'),
+    tooltipText: v('--popover-foreground'),
+    font: getComputedStyle(document.body).fontFamily,
+  };
+};
 
 export interface SpeedHistoryChartProps {
   results: SpeedTestResult[];
@@ -114,6 +129,7 @@ export const SpeedHistoryChart: Component<SpeedHistoryChartProps> = (props) => {
 
   onMount(() => {
     const { labels, datasets } = buildChartData();
+    const colors = themeColors();
 
     const config: ChartConfiguration = {
       type: 'line',
@@ -130,8 +146,8 @@ export const SpeedHistoryChart: Component<SpeedHistoryChartProps> = (props) => {
             display: true,
             position: 'bottom',
             labels: {
-              color: '#868F97',
-              font: { family: "'Inter', system-ui, sans-serif", size: 10 },
+              color: colors.text,
+              font: { family: colors.font, size: 10 },
               boxWidth: 12,
               boxHeight: 2,
               padding: 12,
@@ -139,10 +155,10 @@ export const SpeedHistoryChart: Component<SpeedHistoryChartProps> = (props) => {
             },
           },
           tooltip: {
-            backgroundColor: '#1A1A1F',
-            titleColor: '#E6E6E6',
-            bodyColor: '#E6E6E6',
-            borderColor: '#232323',
+            backgroundColor: colors.tooltipBg,
+            titleColor: colors.tooltipText,
+            bodyColor: colors.tooltipText,
+            borderColor: colors.grid,
             borderWidth: 1,
             titleFont: { family: "'Inter', system-ui, sans-serif", size: 11 },
             bodyFont: { family: "'JetBrains Mono', monospace", size: 11 },
@@ -159,33 +175,33 @@ export const SpeedHistoryChart: Component<SpeedHistoryChartProps> = (props) => {
         scales: {
           x: {
             grid: {
-              color: '#232323',
+              color: colors.grid,
               lineWidth: 0.5,
             },
             ticks: {
-              color: '#868F97',
-              font: { family: "'Inter', system-ui, sans-serif", size: 9 },
+              color: colors.text,
+              font: { family: colors.font, size: 9 },
               maxRotation: 0,
             },
-            border: { color: '#232323' },
+            border: { color: colors.grid },
           },
           y: {
             beginAtZero: true,
             grid: {
-              color: '#232323',
+              color: colors.grid,
               lineWidth: 0.5,
             },
             ticks: {
-              color: '#868F97',
-              font: { family: "'JetBrains Mono', monospace", size: 9 },
+              color: colors.text,
+              font: { family: colors.font, size: 9 },
               callback: (val) => `${val}`,
             },
-            border: { color: '#232323' },
+            border: { color: colors.grid },
             title: {
               display: true,
               text: 'Mbps',
-              color: '#868F97',
-              font: { family: "'Inter', system-ui, sans-serif", size: 9 },
+              color: colors.text,
+              font: { family: colors.font, size: 9 },
             },
           },
         },
@@ -209,15 +225,38 @@ export const SpeedHistoryChart: Component<SpeedHistoryChartProps> = (props) => {
     ),
   );
 
+  // Re-skin the chart chrome when the theme toggles
+  createEffect(
+    on(
+      () => getSettingsStore().themeMode(),
+      () => {
+        if (!chart) return;
+        const c = themeColors();
+        const { legend, tooltip } = chart.options.plugins!;
+        legend!.labels!.color = c.text;
+        Object.assign(tooltip!, { backgroundColor: c.tooltipBg, titleColor: c.tooltipText, bodyColor: c.tooltipText, borderColor: c.grid });
+        for (const axis of Object.values(chart.options.scales!)) {
+          Object.assign(axis!.grid!, { color: c.grid });
+          Object.assign(axis!.ticks!, { color: c.text });
+          Object.assign((axis as { border?: object }).border ?? {}, { color: c.grid });
+        }
+        const y = chart.options.scales!.y as { title?: { color?: string } };
+        if (y.title) y.title.color = c.text;
+        chart.update('none');
+      },
+      { defer: true },
+    ),
+  );
+
   onCleanup(() => {
     chart?.destroy();
   });
 
   return (
-    <div class="rounded-lg border border-border bg-card overflow-hidden">
-      <div class="px-3.5 py-2 border-b border-border">
-        <span class="text-[11px] font-medium text-foreground">{props.label}</span>
-        <span class="text-[10px] text-muted-foreground ml-2">Last 7 days</span>
+    <div class="surface overflow-hidden">
+      <div class="px-4 pt-3 pb-1">
+        <span class="text-[15px] text-foreground">{props.label}</span>
+        <span class="text-[12px] text-muted-foreground ml-2">Last 7 days</span>
       </div>
       <div class="px-3 py-2" style={{ height: '220px' }}>
         <canvas ref={canvasRef!} />

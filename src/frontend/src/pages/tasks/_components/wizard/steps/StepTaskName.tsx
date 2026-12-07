@@ -1,14 +1,17 @@
 import { type Component, createSignal, createEffect, Show } from 'solid-js';
 import { tasksApi } from '~/api/client';
 import { cn } from '~/lib/utils';
+import { inputClass as fieldInputClass } from '~/components/ui/form-styles';
 
 export interface StepTaskNameProps {
   value: string;
   onChange: (value: string) => void;
   isValid: boolean;
+  /** Name the task already has (edit mode); it is not reported as taken. */
+  originalName?: string;
 }
 
-const inputClass = "h-[34px] w-full px-2 bg-[#1e1e1e] border border-[#3c3c3c] text-[#cccccc] text-[12px] rounded-none focus:outline-none focus:border-[#007acc] placeholder:text-[#555] pr-10";
+const inputClass = `${fieldInputClass} pr-10`;
 
 export const StepTaskName: Component<StepTaskNameProps> = (props) => {
   const [checking, setChecking] = createSignal(false);
@@ -25,7 +28,7 @@ export const StepTaskName: Component<StepTaskNameProps> = (props) => {
       clearTimeout(timeoutId);
     }
 
-    if (name.length === 0) {
+    if (name.length === 0 || name === props.originalName) {
       setIsAvailable(null);
       setCheckError(null);
       return;
@@ -57,21 +60,21 @@ export const StepTaskName: Component<StepTaskNameProps> = (props) => {
   return (
     <div class="space-y-4">
       <div>
-        <h3 class="text-[13px] font-medium text-[#cccccc] mb-1">Task Name</h3>
-        <p class="text-[11px] text-[#808080]">
+        <h3 class="text-[13px] font-medium text-foreground mb-1">Task Name</h3>
+        <p class="text-[11px] text-muted-foreground">
           Enter a unique, descriptive name for your task. This will help you identify it later.
         </p>
       </div>
 
       <div>
-        <label class="text-[11px] text-[#808080] mb-1 block">Name</label>
+        <label class="text-[11px] text-muted-foreground mb-1 block">Name</label>
         <div class="relative">
           <input
             type="text"
             class={cn(
               inputClass,
-              isAvailable() === false && 'border-[#c72e0f]',
-              isAvailable() === true && 'border-[#388a34]'
+              isAvailable() === false && 'border-destructive',
+              isAvailable() === true && 'border-success'
             )}
             value={props.value}
             onInput={(e) => props.onChange(e.currentTarget.value)}
@@ -86,47 +89,47 @@ export const StepTaskName: Component<StepTaskNameProps> = (props) => {
               </svg>
             </Show>
             <Show when={showValidationIcon() === 'valid'}>
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="#388a34">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="var(--success)">
                 <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
               </svg>
             </Show>
             <Show when={showValidationIcon() === 'invalid'}>
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="#c72e0f">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="var(--destructive)">
                 <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1a6 6 0 1 1 0 12A6 6 0 0 1 8 2zm-.7 3h1.4L8.4 9H7.6L7.3 5zm.7 5.5a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6z"/>
               </svg>
             </Show>
           </div>
         </div>
         <Show when={isAvailable() === false}>
-          <p class="text-[10px] text-[#c72e0f] mt-1">
+          <p class="text-[10px] text-destructive mt-1">
             This task name is already taken. Please choose a different name.
           </p>
         </Show>
         <Show when={isAvailable() === true}>
-          <p class="text-[10px] text-[#388a34] mt-1">
+          <p class="text-[10px] text-success mt-1">
             This name is available.
           </p>
         </Show>
         <Show when={checkError()}>
-          <p class="text-[10px] text-[#c72e0f] mt-1">
+          <p class="text-[10px] text-destructive mt-1">
             {checkError()}
           </p>
         </Show>
       </div>
 
-      <div class="bg-[#2d2d2d] border border-[#3c3c3c] rounded-[3px] px-3 py-2">
-        <h4 class="text-[10px] text-[#cccccc] mb-1.5">Naming Tips:</h4>
-        <ul class="text-[10px] text-[#808080] space-y-1">
+      <div class="bg-secondary border border-border rounded-[3px] px-3 py-2">
+        <h4 class="text-[10px] text-foreground mb-1.5">Naming Tips:</h4>
+        <ul class="text-[10px] text-muted-foreground space-y-1">
           <li class="flex gap-2">
-            <span class="text-[#007acc]">•</span>
+            <span class="text-primary">•</span>
             <span>Use descriptive names that indicate purpose and scope</span>
           </li>
           <li class="flex gap-2">
-            <span class="text-[#007acc]">•</span>
+            <span class="text-primary">•</span>
             <span>Include location, frequency, or line identifiers if helpful</span>
           </li>
           <li class="flex gap-2">
-            <span class="text-[#007acc]">•</span>
+            <span class="text-primary">•</span>
             <span>Examples: "Main Office Daily Check", "Backup Line Speed Test"</span>
           </li>
         </ul>

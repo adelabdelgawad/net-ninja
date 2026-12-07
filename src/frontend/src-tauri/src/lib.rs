@@ -82,6 +82,7 @@ pub fn run() {
             tauri::results::get_speed_tests,
             tauri::results::get_speed_test,
             tauri::results::create_speed_test,
+            tauri::results::run_line_speed_test,
             tauri::results::delete_speed_test,
 
             // Quota checks

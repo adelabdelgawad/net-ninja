@@ -6,13 +6,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>NetNinja</title>
     <style>
-      /* Match app background during initial load */
-      html, body {
-        background-color: #0B0B0F;
-        margin: 0;
-        padding: 0;
-      }
+      /* Match app background during initial load (light is the default theme) */
+      html, body { background-color: #F4F4F4; margin: 0; padding: 0; }
+      html.dark, html.dark body { background-color: #0A0A0A; }
     </style>
+    <script>
+      // Apply the saved theme before first paint (same key as SettingsStore) to avoid a flash.
+      try {
+        document.documentElement.classList.add(
+          localStorage.getItem('netninja.theme') === 'dark' ? 'dark' : 'light'
+        );
+      } catch (e) {
+        document.documentElement.classList.add('light');
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

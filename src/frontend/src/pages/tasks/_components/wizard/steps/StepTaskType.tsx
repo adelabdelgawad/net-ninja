@@ -55,12 +55,12 @@ export const StepTaskType: Component<StepTaskTypeProps> = (props) => {
     <div class="space-y-6">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-lg font-medium text-[#cccccc] mb-2">Task Type</h3>
-          <p class="text-sm text-[#808080]">
+          <h3 class="text-lg font-medium text-foreground mb-2">Task Type</h3>
+          <p class="text-sm text-muted-foreground">
             Choose what type of test or check this task should perform.
           </p>
         </div>
-        <div class="text-sm text-[#cccccc]">
+        <div class="text-sm text-foreground">
           {selectedCount()} of {taskTypeOptions.length} selected
         </div>
       </div>
@@ -73,28 +73,28 @@ export const StepTaskType: Component<StepTaskTypeProps> = (props) => {
               onClick={() => toggleSelection(option.value)}
               class={cn(
                 'group relative flex flex-col items-start gap-3 p-5 rounded-lg border-2 transition-all cursor-pointer text-left',
-                'bg-[#2d2d2d] hover:bg-[#2d2d2d]/80',
+                'bg-secondary hover:bg-secondary/80',
                 isSelected(option.value)
-                  ? 'border-[#007acc] ring-2 ring-[#007acc]/30'
-                  : 'border-[#3c3c3c] hover:border-[#007acc]/50'
+                  ? 'border-primary ring-2 ring-primary/30'
+                  : 'border-border hover:border-primary/50'
               )}
             >
               <div
                 class={cn(
                   'w-12 h-12 rounded-lg flex items-center justify-center transition-colors',
                   isSelected(option.value)
-                    ? 'bg-[#007acc] text-white'
-                    : 'bg-[#3c3c3c] text-[#808080] group-hover:bg-[#007acc]/20 group-hover:text-[#007acc]'
+                    ? 'bg-primary text-white'
+                    : 'bg-accent text-muted-foreground group-hover:bg-primary/20 group-hover:text-primary'
                 )}
               >
                 <option.icon class="w-6 h-6" />
               </div>
 
               <div class="flex-1">
-                <h4 class="text-base font-medium text-[#cccccc] mb-1">
+                <h4 class="text-base font-medium text-foreground mb-1">
                   {option.title}
                 </h4>
-                <p class="text-sm text-[#808080] leading-relaxed">
+                <p class="text-sm text-muted-foreground leading-relaxed">
                   {option.description}
                 </p>
               </div>
@@ -105,8 +105,8 @@ export const StepTaskType: Component<StepTaskTypeProps> = (props) => {
                   class={cn(
                     'w-5 h-5 rounded border-2 flex items-center justify-center transition-colors',
                     isSelected(option.value)
-                      ? 'bg-[#007acc] border-[#007acc]'
-                      : 'bg-transparent border-[#3c3c3c]'
+                      ? 'bg-primary border-primary'
+                      : 'bg-transparent border-border'
                   )}
                 >
                   {isSelected(option.value) && (
@@ -121,27 +121,27 @@ export const StepTaskType: Component<StepTaskTypeProps> = (props) => {
         </For>
       </div>
 
-      <div class="bg-[#2d2d2d] border border-[#3c3c3c] rounded-md p-4">
-        <h4 class="text-xs font-medium text-[#cccccc] mb-2">About Task Types:</h4>
-        <ul class="text-xs text-[#808080] space-y-1.5">
+      <div class="bg-secondary border border-border rounded-md p-4">
+        <h4 class="text-xs font-medium text-foreground mb-2">About Task Types:</h4>
+        <ul class="text-xs text-muted-foreground space-y-1.5">
           <li class="flex gap-2">
-            <span class="text-[#007acc] shrink-0">•</span>
-            <span><strong class="text-[#cccccc]">Speed Test:</strong> Measures network performance including download speed, upload speed, and latency.</span>
+            <span class="text-primary shrink-0">•</span>
+            <span><strong class="text-foreground">Speed Test:</strong> Measures network performance including download speed, upload speed, and latency.</span>
           </li>
           <li class="flex gap-2">
-            <span class="text-[#007acc] shrink-0">•</span>
-            <span><strong class="text-[#cccccc]">Quota Check:</strong> Scrapes ISP portal data to track data usage and remaining quota.</span>
+            <span class="text-primary shrink-0">•</span>
+            <span><strong class="text-foreground">Quota Check:</strong> Scrapes ISP portal data to track data usage and remaining quota.</span>
           </li>
           <li class="flex gap-2">
-            <span class="text-[#007acc] shrink-0">•</span>
-            <span><strong class="text-[#cccccc]">Multiple Types:</strong> You can select both types to run both tests in a single task.</span>
+            <span class="text-primary shrink-0">•</span>
+            <span><strong class="text-foreground">Multiple Types:</strong> You can select both types to run both tests in a single task.</span>
           </li>
         </ul>
       </div>
 
       {/* Browser visibility option (only for quota check) */}
       <Show when={props.value.includes('quota_check')}>
-        <div class="bg-[#2d2d2d] border border-[#3c3c3c] rounded-md p-4">
+        <div class="bg-secondary border border-border rounded-md p-4">
           <div class="flex items-start gap-3">
             <button
               type="button"
@@ -149,8 +149,8 @@ export const StepTaskType: Component<StepTaskTypeProps> = (props) => {
               class={cn(
                 'flex-shrink-0 w-5 h-5 mt-0.5 rounded border-2 flex items-center justify-center transition-all',
                 props.showBrowser
-                  ? 'bg-[#007acc] border-[#007acc]'
-                  : 'bg-transparent border-[#3c3c3c] hover:border-[#007acc]'
+                  ? 'bg-primary border-primary'
+                  : 'bg-transparent border-border hover:border-primary'
               )}
             >
               {props.showBrowser && (
@@ -161,10 +161,10 @@ export const StepTaskType: Component<StepTaskTypeProps> = (props) => {
             </button>
             <div class="flex-1">
               <div class="flex items-center gap-2 mb-1">
-                <Eye class="w-4 h-4 text-[#cccccc]" />
-                <h4 class="text-sm font-medium text-[#cccccc]">Show Browser Window</h4>
+                <Eye class="w-4 h-4 text-foreground" />
+                <h4 class="text-sm font-medium text-foreground">Show Browser Window</h4>
               </div>
-              <p class="text-xs text-[#808080] leading-relaxed">
+              <p class="text-xs text-muted-foreground leading-relaxed">
                 Display the browser window during quota check. By default, the browser runs invisibly in the background. Enable this option to see the browser in action (useful for troubleshooting).
               </p>
             </div>

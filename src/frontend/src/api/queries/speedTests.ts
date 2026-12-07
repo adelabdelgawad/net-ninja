@@ -1,4 +1,4 @@
-import { createQuery, keepPreviousData } from '@tanstack/solid-query';
+import { createMutation, createQuery, keepPreviousData, useQueryClient } from '@tanstack/solid-query';
 import { speedTestApi } from '~/api/client';
 import { queryKeys } from '~/api/queryKeys';
 
@@ -48,3 +48,15 @@ export function useSpeedTestHistoryQuery() {
   }));
 }
 
+/** Run a speed test on one line now (Speed page "GO"); refreshes results and the dashboard report. */
+export function useRunLineSpeedTestMutation() {
+  const queryClient = useQueryClient();
+
+  return createMutation(() => ({
+    mutationFn: (lineId: number) => speedTestApi.runForLine(lineId),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.speedTests.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
+    },
+  }));
+}

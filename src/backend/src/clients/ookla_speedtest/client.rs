@@ -15,6 +15,10 @@ use super::{OoklaSpeedtestResult, SpeedtestConfig, SpeedtestRunner, TestServer};
 
 const SPEEDTEST_CONFIG_URL: &str = "https://www.speedtest.net/speedtest-config.php";
 const SPEEDTEST_SERVERS_URL: &str = "https://www.speedtest.net/speedtest-servers-static.php";
+/// Public IP of this connection (used when the legacy config endpoint is refused).
+const PUBLIC_IP_URL: &str = "https://api.ipify.org";
+/// Current speedtest.net API: the servers nearest to the caller's IP, closest first.
+const SPEEDTEST_NEAREST_SERVERS_URL: &str = "https://www.speedtest.net/api/js/servers?engine=js&limit=20";
 
 /// Result of a speed test with all relevant measurements.
 #[derive(Debug, Clone)]
@@ -130,24 +134,32 @@ impl SpeedTestClient {
     pub async fn run(&mut self) -> AppResult<SpeedTestResult> {
         tracing::info!("[speedtest] Starting speed test sequence");
 
-        // Phase 1: Get client configuration
-        tracing::info!("[speedtest] Phase 1/3: Getting config from speedtest.net");
-        let client_config = self.fetch_client_config().await?;
-        tracing::info!(
-            "[speedtest] Client location: {:.4}, {:.4}, IP: {:?}",
-            client_config.lat,
-            client_config.lon,
-            client_config.public_ip
-        );
-
-        // Phase 2: Fetch servers
-        tracing::info!("[speedtest] Phase 2/3: Fetching server list");
+        // Phase 1: Fetch servers (nearest first)
+        tracing::info!("[speedtest] Phase 1/3: Fetching server list");
         let servers = self.fetch_servers().await?;
         tracing::info!("[speedtest] Found {} servers", servers.len());
 
         if servers.is_empty() {
             return Err(AppError::Internal("No speedtest servers available".to_string()));
         }
+
+        // Phase 2: Client location and public IP. The legacy config endpoint is often refused (403)
+        // or omits the location; then the nearest server's position stands in for the client's.
+        tracing::info!("[speedtest] Phase 2/3: Getting client location");
+        let client_config = match self.fetch_client_config().await {
+            Ok(config) => config,
+            Err(e) => {
+                tracing::warn!("[speedtest] Client config unavailable, using nearest server location: {}", e);
+                ClientConfig { lat: 0.0, lon: 0.0, public_ip: self.fetch_public_ip().await }
+            }
+        };
+        let client_config = with_known_location(client_config, &servers[0]);
+        tracing::info!(
+            "[speedtest] Client location: {:.4}, {:.4}, IP: {:?}",
+            client_config.lat,
+            client_config.lon,
+            client_config.public_ip
+        );
 
         // Phase 3: Run the progressive speedtest
         tracing::info!("[speedtest] Phase 3/3: Running progressive speedtest");
@@ -204,8 +216,41 @@ impl SpeedTestClient {
         })
     }
 
-    /// Fetch servers from speedtest.net
+    /// Public IP of the (source-bound) connection; None when the lookup fails.
+    async fn fetch_public_ip(&self) -> Option<String> {
+        let response = self.http_client.get(PUBLIC_IP_URL).send().await.ok()?.error_for_status().ok()?;
+        let ip = response.text().await.ok()?.trim().to_string();
+        ip.parse::<IpAddr>().ok().map(|_| ip)
+    }
+
+    /// Fetch servers: the nearest-servers API first, the legacy static list as a fallback.
     async fn fetch_servers(&self) -> AppResult<Vec<TestServer>> {
+        match self.fetch_nearest_servers().await {
+            Ok(servers) if !servers.is_empty() => return Ok(servers),
+            Ok(_) => tracing::warn!("[speedtest] Nearest-servers API returned no servers, trying legacy list"),
+            Err(e) => tracing::warn!("[speedtest] Nearest-servers API failed, trying legacy list: {}", e),
+        }
+        self.fetch_legacy_servers().await
+    }
+
+    /// Fetch the servers nearest to this connection's public IP (JSON API, closest first).
+    async fn fetch_nearest_servers(&self) -> AppResult<Vec<TestServer>> {
+        let response = self
+            .http_client
+            .get(SPEEDTEST_NEAREST_SERVERS_URL)
+            .send()
+            .await
+            .and_then(|r| r.error_for_status())
+            .map_err(|e| AppError::Internal(format!("Failed to fetch nearest servers: {}", e)))?;
+        let entries: Vec<serde_json::Value> = response
+            .json()
+            .await
+            .map_err(|e| AppError::Internal(format!("Failed to read nearest servers: {}", e)))?;
+        Ok(entries.iter().filter_map(parse_server_json).collect())
+    }
+
+    /// Fetch servers from the legacy static XML list
+    async fn fetch_legacy_servers(&self) -> AppResult<Vec<TestServer>> {
         let response = self
             .http_client
             .get(SPEEDTEST_SERVERS_URL)
@@ -273,6 +318,36 @@ fn extract_attr(xml: &str, attr: &str) -> Option<String> {
 }
 
 /// Parse a server XML element
+/// Keep the reported location unless it is missing (0,0); then use the nearest server's position.
+fn with_known_location(config: ClientConfig, nearest: &TestServer) -> ClientConfig {
+    if config.lat == 0.0 && config.lon == 0.0 {
+        ClientConfig { lat: nearest.lat, lon: nearest.lon, ..config }
+    } else {
+        config
+    }
+}
+
+/// Parse one entry of the nearest-servers JSON API (numbers arrive as strings).
+fn parse_server_json(entry: &serde_json::Value) -> Option<TestServer> {
+    let text = |key: &str| -> Option<String> {
+        match entry.get(key)? {
+            serde_json::Value::String(s) => Some(s.clone()),
+            serde_json::Value::Number(n) => Some(n.to_string()),
+            _ => None,
+        }
+    };
+    Some(TestServer {
+        id: text("id")?,
+        name: text("name")?,
+        sponsor: text("sponsor").unwrap_or_default(),
+        country: text("country").unwrap_or_default(),
+        lat: text("lat")?.parse().ok()?,
+        lon: text("lon")?.parse().ok()?,
+        host: text("host")?,
+        url: text("url"),
+    })
+}
+
 fn parse_server_xml(xml: &str) -> Option<TestServer> {
     let url = extract_attr(xml, "url")?;
     let lat: f64 = extract_attr(xml, "lat")?.parse().ok()?;

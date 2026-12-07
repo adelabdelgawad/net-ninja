@@ -8,6 +8,7 @@ import {
   DialogFooter,
 } from '~/components/ui/dialog';
 import type { SmtpConfig } from '~/types';
+import { btnDanger, btnPrimary } from '~/components/ui/form-styles';
 
 interface SmtpDeleteDialogProps {
   open: Accessor<boolean>;
@@ -25,7 +26,7 @@ export const SmtpDeleteDialog: Component<SmtpDeleteDialogProps> = (props) => {
           <DialogTitle>Delete SMTP Server</DialogTitle>
           <button
             type="button"
-            class="text-muted-foreground hover:text-foreground p-0.5 rounded-[2px] hover:bg-white/[0.06] transition-colors"
+            class="text-muted-foreground hover:text-foreground p-0.5 rounded-[2px] hover:bg-foreground/[0.06] transition-colors"
             onClick={() => props.onOpenChange(false)}
           >
             <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 8.707l3.646 3.647.708-.708L8.707 8l3.647-3.646-.708-.708L8 7.293 4.354 3.646l-.708.708L7.293 8l-3.647 3.646.708.708L8 8.707z"/></svg>
@@ -38,14 +39,14 @@ export const SmtpDeleteDialog: Component<SmtpDeleteDialogProps> = (props) => {
         <DialogFooter>
           <button
             type="button"
-            class="h-[26px] px-3 text-[12px] rounded-[3px] border border-border bg-accent text-foreground hover:bg-accent hover:border-border transition-colors"
+            class={btnPrimary}
             onClick={() => props.onOpenChange(false)}
           >
             Cancel
           </button>
           <button
             type="button"
-            class="h-[26px] px-3 text-[12px] rounded-[3px] border border-[#ef4444] bg-[#ef4444] text-white hover:bg-[#d9534f] hover:border-[#d9534f] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            class={btnDanger}
             onClick={props.onDelete}
             disabled={props.isLoading()}
           >

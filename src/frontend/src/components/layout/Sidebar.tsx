@@ -1,161 +1,122 @@
-import { type Component, For, Show, createSignal } from 'solid-js';
+import { type Component, For, Show } from 'solid-js';
 import { A, useLocation } from '@solidjs/router';
 import { cn } from '~/lib/utils';
+import { sidebarStore } from '~/stores/SidebarStore';
 import {
   LayoutDashboard,
   Globe,
   ListTodo,
-  BarChart3,
+  Gauge,
   Zap,
   FileText,
-  Send,
+  Mail,
   Info,
-  Network,
-  ChevronsLeft,
 } from 'lucide-solid';
 
 interface NavItem {
   path: string;
-  icon: Component<{ class?: string }>;
+  icon: Component<{ class?: string; strokeWidth?: number }>;
   label: string;
+  /** Background class for a colored circle badge; plain outline icon when absent. */
+  badgeColor?: string;
   /** Optional count badge (e.g. active tasks, unread alerts). */
   badge?: number;
 }
 
-interface NavSection {
-  title: string;
-  items: NavItem[];
-}
-
-const navSections: NavSection[] = [
-  {
-    title: 'Monitoring',
-    items: [
-      { path: '/', icon: LayoutDashboard, label: 'Dashboard' },
-      { path: '/lines', icon: Globe, label: 'Lines' },
-      { path: '/tasks', icon: ListTodo, label: 'Tasks' },
-    ],
-  },
-  {
-    title: 'Results',
-    items: [
-      { path: '/quota', icon: BarChart3, label: 'Quota' },
-      { path: '/speed', icon: Zap, label: 'Speed' },
-      { path: '/logs', icon: FileText, label: 'Logs' },
-    ],
-  },
-  {
-    title: 'Settings',
-    items: [{ path: '/email-settings', icon: Send, label: 'Email' }],
-  },
+/** Groups render top to bottom, separated by a thin divider (no titles). */
+const navGroups: NavItem[][] = [
+  [
+    { path: '/', icon: LayoutDashboard, label: 'Dashboard', badgeColor: 'bg-[#6E2585]' },
+    { path: '/lines', icon: Globe, label: 'Lines', badgeColor: 'bg-[#D6037A]' },
+    { path: '/tasks', icon: ListTodo, label: 'Tasks', badgeColor: 'bg-[#14b8a6]' },
+  ],
+  [
+    { path: '/quota', icon: Gauge, label: 'Usage', badgeColor: 'bg-[#f59e0b]' },
+    { path: '/speed', icon: Zap, label: 'Speed test results', badgeColor: 'bg-[#22c55e]' },
+    { path: '/logs', icon: FileText, label: 'Logs', badgeColor: 'bg-[#3b82f6]' },
+  ],
 ];
 
-const STORAGE_KEY = 'netninja.sidebar.collapsed';
+const footerItems: NavItem[] = [
+  { path: '/email-settings', icon: Mail, label: 'Email settings', badgeColor: 'bg-[#ef4444]' },
+  { path: '/about', icon: Info, label: 'About', badgeColor: 'bg-[#64748b]' },
+];
 
+/** Theme-aware neutral tints, so the active tile stays subtle in light and dark. */
+const ACTIVE_TILE = 'bg-[color-mix(in_srgb,var(--foreground)_12%,transparent)] text-foreground';
+const HOVER_TILE =
+  'hover:bg-[color-mix(in_srgb,var(--foreground)_6%,transparent)] hover:text-foreground';
+
+const Divider: Component = () => <div class="mx-3 my-2 h-px bg-sidebar-border" />;
+
+/**
+ * Navigation rail (desktop-trading-app style): icon-only when collapsed, icon plus label
+ * when expanded (toggled from the top bar), rounded tile for the active route.
+ */
 export const Sidebar: Component = () => {
   const location = useLocation();
 
-  const [collapsed, setCollapsed] = createSignal(
-    typeof localStorage !== 'undefined' && localStorage.getItem(STORAGE_KEY) === '1'
-  );
-
-  const toggle = () => {
-    const next = !collapsed();
-    setCollapsed(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, next ? '1' : '0');
-    } catch {
-      /* localStorage unavailable (private mode) — ignore */
-    }
-  };
-
-  const isActive = (path: string) => {
-    if (path === '/') return location.pathname === '/';
-    return location.pathname.startsWith(path);
-  };
-
-  const navItemClass = (active: boolean) =>
-    cn(
-      'sidebar-item flex flex-row items-center gap-3 rounded-[12px] px-4 py-2.5 text-[13px] font-medium transition-colors',
-      collapsed() && 'justify-center px-0',
-      active
-        ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-        : 'text-sidebar-foreground hover:bg-accent hover:text-foreground'
-    );
+  const isActive = (path: string) =>
+    path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
 
   const renderItem = (item: NavItem) => (
     <A
       href={item.path}
-      class={navItemClass(isActive(item.path))}
-      title={collapsed() ? item.label : undefined}
+      title={sidebarStore.expanded() ? undefined : item.label}
+      aria-label={item.label}
+      aria-current={isActive(item.path) ? 'page' : undefined}
+      class={cn(
+        'sidebar-item flex h-10 items-center rounded-[10px] transition-colors',
+        sidebarStore.expanded()
+          ? cn('mx-2 gap-3', item.badgeColor ? 'px-1.5' : 'px-2.5')
+          : 'mx-auto w-10 justify-center',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+        isActive(item.path) ? ACTIVE_TILE : cn('text-sidebar-foreground', HOVER_TILE)
+      )}
     >
-      <item.icon class="h-[18px] w-[18px] shrink-0" />
-      <Show when={!collapsed()}>
-        <span class="flex-1 truncate">{item.label}</span>
-        <Show when={item.badge}>
-          <span class="rounded-full bg-warning px-2 py-0.5 text-[11px] font-bold text-warning-foreground">
-            {item.badge}
-          </span>
-        </Show>
+      <Show
+        when={item.badgeColor}
+        fallback={<item.icon class="h-5 w-5 shrink-0" strokeWidth={1.5} />}
+      >
+        <span
+          class={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-full', item.badgeColor)}
+        >
+          <item.icon class="h-4 w-4 text-white" strokeWidth={2} />
+        </span>
       </Show>
-      {/* Collapsed: surface the badge as a corner dot */}
-      <Show when={collapsed() && item.badge}>
-        <span class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-warning" />
+      <Show when={sidebarStore.expanded()}>
+        <span class="truncate text-[13px]">{item.label}</span>
+      </Show>
+      <Show when={item.badge}>
+        <span class="absolute right-1 top-1 h-2 w-2 rounded-full bg-warning" />
       </Show>
     </A>
   );
 
   return (
     <nav
+      aria-label="Main navigation"
       class={cn(
-        'sidebar-nav flex h-full shrink-0 flex-col bg-sidebar transition-[width] duration-300 ease-in-out',
-        collapsed() ? 'w-[64px]' : 'w-[200px]'
+        'sidebar-nav flex h-full shrink-0 flex-col bg-sidebar py-3 transition-[width] duration-200',
+        sidebarStore.widthClass()
       )}
     >
-      {/* Logo / brand */}
-      <div class="flex h-[60px] shrink-0 items-center gap-3 border-b border-sidebar-border px-4">
-        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-primary">
-          <Network class="h-5 w-5 text-primary-foreground" />
-        </div>
-        <Show when={!collapsed()}>
-          <span class="truncate text-[17px] font-bold tracking-tight text-foreground">
-            NetNinja
-          </span>
-        </Show>
-      </div>
-
-      {/* Grouped navigation */}
-      <div class="flex flex-1 flex-col gap-5 overflow-y-auto overflow-x-hidden px-3 py-4">
-        <For each={navSections}>
-          {(section) => (
-            <div class="flex flex-col gap-1">
-              <Show when={!collapsed()}>
-                <div class="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/50">
-                  {section.title}
-                </div>
+      <div class="flex w-full flex-1 flex-col gap-1.5 overflow-y-auto overflow-x-hidden">
+        <For each={navGroups}>
+          {(group, index) => (
+            <>
+              <Show when={index() > 0}>
+                <Divider />
               </Show>
-              <For each={section.items}>{(item) => renderItem(item)}</For>
-            </div>
+              <For each={group}>{(item) => renderItem(item)}</For>
+            </>
           )}
         </For>
       </div>
 
-      {/* Bottom: About + collapse toggle */}
-      <div class="flex flex-col gap-1 border-t border-sidebar-border px-3 py-3">
-        {renderItem({ path: '/about', icon: Info, label: 'About' })}
-        <button
-          type="button"
-          onClick={toggle}
-          title={collapsed() ? 'Expand sidebar' : 'Collapse sidebar'}
-          class={cn(
-            'flex items-center rounded-[12px] px-4 py-2.5 text-sidebar-foreground transition-colors hover:bg-accent hover:text-foreground',
-            collapsed() ? 'justify-center px-0' : 'justify-end'
-          )}
-        >
-          <ChevronsLeft
-            class={cn('h-[18px] w-[18px] transition-transform duration-300', collapsed() && 'rotate-180')}
-          />
-        </button>
+      <div class="flex w-full flex-col gap-1.5">
+        <Divider />
+        <For each={footerItems}>{(item) => renderItem(item)}</For>
       </div>
     </nav>
   );

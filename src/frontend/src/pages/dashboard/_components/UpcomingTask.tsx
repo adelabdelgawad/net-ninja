@@ -23,7 +23,7 @@ export const UpcomingTask: Component<UpcomingTaskProps> = (props) => {
 
     return (
       <span class={cn(
-        'px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wide',
+        'px-1.5 py-0.5 rounded text-[10px] font-medium',
         config.color
       )}>
         {config.label}

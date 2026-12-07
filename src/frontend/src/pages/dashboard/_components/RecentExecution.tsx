@@ -54,7 +54,7 @@ export const RecentExecution: Component<RecentExecutionProps> = (props) => {
           ) : (
             <Calendar class="h-2.5 w-2.5" />
           )}
-          <span class="uppercase tracking-wide">
+          <span>
             {props.execution.triggeredBy === 'manual' ? 'Manual' : 'Scheduled'}
           </span>
         </div>

@@ -12,6 +12,7 @@
  */
 
 import { For, Show, createSignal, createMemo, createEffect, onMount, onCleanup, type JSX } from 'solid-js';
+import { cn } from '~/lib/utils';
 
 // ============================================================================
 // Types
@@ -116,15 +117,15 @@ const styles = {
   // Root container
   root: `
     flex flex-col h-full overflow-hidden
-    bg-[#1e1e1e] text-[#cccccc]
-    font-['IBM_Plex_Sans',-apple-system,BlinkMacSystemFont,sans-serif]
+    bg-card text-foreground
+    font-sans
     text-[13px] leading-normal select-none
   `,
 
   // Control head bar
   controlBar: `
     flex justify-between items-center px-3 py-1.5
-    bg-[#252526] border-b border-[#3c3c3c]
+    bg-secondary border-b border-border
     flex-shrink-0
   `,
   controlLeft: 'flex items-center gap-2',
@@ -132,55 +133,55 @@ const styles = {
 
   // Status filter
   statusFilter: `
-    flex bg-[#1e1e1e] border border-[#3c3c3c] rounded-[6px] overflow-hidden
+    flex bg-card border border-border rounded-[6px] overflow-hidden
   `,
   statusFilterBtn: `
-    px-3 py-1.5 bg-transparent border-none border-r border-[#3c3c3c]
-    text-[#808080] text-[11px] cursor-pointer
+    px-3 py-1.5 bg-transparent border-none border-r border-border
+    text-muted-foreground text-[11px] cursor-pointer
     flex items-center gap-1.5
-    hover:bg-white/[0.04] hover:text-[#cccccc]
+    hover:bg-foreground/[0.04] hover:text-foreground
     last:border-r-0
   `,
   statusFilterBtnActive: `
-    bg-[#3584e4] text-white
-    hover:bg-[#3584e4] hover:text-white
+    bg-primary text-white
+    hover:bg-primary hover:text-white
   `,
   filterCount: `
-    font-mono text-[10px] px-1.5 py-px
-    bg-white/10 rounded-sm min-w-[18px] text-center
+    tabular-nums text-[10px] px-1.5 py-px
+    bg-foreground/10 rounded-sm min-w-[18px] text-center
   `,
 
   // Control buttons
   controlBtn: `
-    px-3 py-1.5 bg-[#2d2d2d] border border-[#3c3c3c]
-    text-[#cccccc] text-[11px] cursor-pointer rounded-[6px]
-    hover:bg-[#3c3c3c] hover:border-[#808080]
-    active:bg-[#094771]
-    disabled:text-[#5a5a5a] disabled:cursor-not-allowed disabled:opacity-50
+    px-3 py-1.5 bg-secondary border border-border
+    text-foreground text-[11px] cursor-pointer rounded-[6px]
+    hover:bg-accent hover:border-border
+    active:bg-primary/20
+    disabled:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50
   `,
   controlBtnPrimary: `
-    bg-[#3584e4] border-[#3584e4] text-white
-    hover:bg-[#4a9ff1] hover:border-[#4a9ff1]
+    bg-primary border-primary text-white
+    hover:bg-primary hover:border-primary
   `,
-  controlSeparator: 'w-px h-5 bg-[#3c3c3c]',
+  controlSeparator: 'w-px h-5 bg-accent',
 
   // Search bar
   searchBar: `
     flex items-center px-3 py-1.5
-    bg-[#1e1e1e] border-b border-[#3c3c3c]
+    bg-card border-b border-border
     flex-shrink-0 gap-2
   `,
-  searchLabel: 'text-[11px] text-[#808080]',
+  searchLabel: 'text-[11px] text-muted-foreground',
   searchSelect: `
-    px-2 py-1 bg-[#2d2d2d] border border-[#3c3c3c]
-    text-[#cccccc] text-[11px] rounded-[3px] cursor-pointer
-    focus:outline-none focus:border-[#3584e4]
+    px-2 py-1 bg-secondary border border-border
+    text-foreground text-[11px] rounded-[3px] cursor-pointer
+    focus:outline-none focus:border-primary
   `,
   searchInput: `
-    px-2 py-1 bg-[#2d2d2d] border border-[#3c3c3c]
-    text-[#cccccc] text-[11px] rounded-[3px] w-[200px]
-    focus:outline-none focus:border-[#3584e4]
-    placeholder:text-[#808080]
+    px-2 py-1 bg-secondary border border-border
+    text-foreground text-[11px] rounded-[3px] w-[200px]
+    focus:outline-none focus:border-primary
+    placeholder:text-muted-foreground
   `,
 
   // Table container
@@ -190,33 +191,34 @@ const styles = {
 
   // Header
   tableHeader: `
-    flex bg-[#222222] border-b border-[#2a2a2a] flex-shrink-0 w-full
+    flex bg-secondary border-b border-border flex-shrink-0 w-full
   `,
   headerCell: `
-    px-3 py-2 font-medium text-[#808080] text-[11px]
+    px-3 py-2 font-medium text-muted-foreground text-[11px]
     flex items-center justify-between cursor-pointer flex-shrink-0
-    hover:bg-white/[0.04]
+    hover:bg-foreground/[0.04]
   `,
   headerCellNoSort: 'cursor-default hover:bg-transparent',
   headerContent: 'flex items-center gap-1.5',
-  sortIndicator: 'text-[8px] text-[#808080] opacity-70',
-  sortIndicatorActive: 'opacity-100 text-[#3584e4]',
+  sortIndicator: 'text-[8px] text-muted-foreground opacity-70',
+  sortIndicatorActive: 'opacity-100 text-primary',
 
   // Body
   tableBody: `
     flex-1 overflow-y-auto overflow-x-hidden
-    scrollbar-thin scrollbar-track-[#1e1e1e] scrollbar-thumb-[#3c3c3c]
+    scrollbar-thin scrollbar-track-[var(--card)] scrollbar-thumb-[var(--border)]
   `,
 
   // Row
+  // --row-bg drives both the row and the hover-actions fade, so they always match the theme.
   tableRow: `
-    flex border-b border-[#2a2a2a] cursor-default w-full
-    hover:bg-[#2f2f2f] group relative
+    flex border-b border-border cursor-default w-full
+    bg-[var(--row-bg)] hover:[--row-bg:var(--accent)] group relative
   `,
-  tableRowEven: 'bg-[#252525]',
-  tableRowOdd: 'bg-[#282828]',
-  tableRowSelected: 'bg-[#3584e4]/20',
-  tableRowFocused: 'outline outline-1 outline-[#3584e4] -outline-offset-1',
+  tableRowEven: '[--row-bg:var(--card)]',
+  tableRowOdd: '[--row-bg:color-mix(in_srgb,var(--foreground)_3%,var(--card))]',
+  tableRowSelected: 'bg-primary/20',
+  tableRowFocused: 'outline outline-1 outline-primary -outline-offset-1',
 
   // Cell
   tableCell: `
@@ -231,69 +233,69 @@ const styles = {
   // Pagination (DataGrip-style)
   paginationBar: `
     flex items-center justify-between py-1 px-2
-    bg-[#252526] border-t border-[#3c3c3c] flex-shrink-0
+    bg-secondary border-t border-border flex-shrink-0
   `,
   paginationLeft: 'flex items-center gap-1.5',
   paginationRight: 'flex items-center gap-3',
-  paginationInfo: 'text-[11px] text-[#808080] tabular-nums h-[20px] inline-flex items-center',
-  paginationSeparator: 'w-px h-3.5 bg-[#3c3c3c]',
-  paginationLabel: 'text-[11px] text-[#808080] h-[20px] inline-flex items-center',
+  paginationInfo: 'text-[11px] text-muted-foreground tabular-nums h-[20px] inline-flex items-center',
+  paginationSeparator: 'w-px h-3.5 bg-accent',
+  paginationLabel: 'text-[11px] text-muted-foreground h-[20px] inline-flex items-center',
   paginationSelect: `
-    px-1.5 py-0.5 bg-[#1e1e1e] border border-[#3c3c3c]
-    text-[#cccccc] text-[11px] leading-none rounded-[2px] cursor-pointer
-    focus:outline-none focus:border-[#3584e4]
-    hover:border-[#808080]
+    px-1.5 py-0.5 bg-card border border-border
+    text-foreground text-[11px] leading-none rounded-[2px] cursor-pointer
+    focus:outline-none focus:border-primary
+    hover:border-border
   `,
   paginationNav: 'flex items-center gap-0.5',
   paginationNavBtn: `
     w-[22px] h-[20px] flex items-center justify-center
     bg-transparent border border-transparent
-    text-[#808080] rounded-[2px] cursor-pointer
-    hover:bg-[#3c3c3c] hover:text-[#cccccc]
-    disabled:text-[#3c3c3c] disabled:cursor-default disabled:hover:bg-transparent
+    text-muted-foreground rounded-[2px] cursor-pointer
+    hover:bg-accent hover:text-foreground
+    disabled:text-muted-foreground disabled:cursor-default disabled:hover:bg-transparent
   `,
   paginationPageInput: `
-    w-[42px] h-[20px] px-1.5 bg-[#1e1e1e] border border-[#3c3c3c]
-    text-[#cccccc] text-[11px] text-center rounded-[2px] tabular-nums
-    focus:outline-none focus:border-[#3584e4]
-    hover:border-[#808080]
+    w-[42px] h-[20px] px-1.5 bg-card border border-border
+    text-foreground text-[11px] text-center rounded-[2px] tabular-nums
+    focus:outline-none focus:border-primary
+    hover:border-border
   `,
-  paginationPageLabel: 'text-[11px] text-[#808080] tabular-nums h-[20px] inline-flex items-center',
+  paginationPageLabel: 'text-[11px] text-muted-foreground tabular-nums h-[20px] inline-flex items-center',
 
   // Status bar
   statusBar: `
     flex justify-between px-3 py-1
-    bg-[#3584e4] text-white text-[11px] flex-shrink-0
+    bg-primary text-white text-[11px] flex-shrink-0
   `,
   statusBarSection: 'flex gap-5',
   kbd: `
-    font-mono text-[10px] px-1 py-px
-    bg-white/15 rounded-sm mx-0.5
+    tabular-nums text-[10px] px-1 py-px
+    bg-foreground/15 rounded-sm mx-0.5
   `,
 
   // Context menu
   contextMenu: `
-    fixed bg-[#252526] border border-[#3c3c3c] rounded-[8px]
-    shadow-[0_4px_12px_rgba(0,0,0,0.5)] min-w-[200px] py-1 z-50
+    fixed bg-popover text-popover-foreground border border-border rounded-[8px]
+    shadow-[0_4px_16px_rgba(0,0,0,0.12)] min-w-[200px] py-1 z-50
   `,
   contextMenuHeader: `
-    px-3 py-1.5 text-[10px] text-[#808080]
-    border-b border-[#3c3c3c] mb-1
-    uppercase tracking-wider
+    px-3 py-1.5 text-[10px] text-muted-foreground
+    border-b border-border mb-1
+   
   `,
   contextMenuItem: `
-    px-3 py-1.5 text-xs text-[#cccccc] cursor-pointer
+    px-3 py-1.5 text-xs text-foreground cursor-pointer
     flex justify-between items-center
-    hover:bg-[#3584e4]/20
+    hover:bg-primary/20
   `,
-  contextMenuItemDanger: 'text-[#f14c4c]',
-  contextMenuShortcut: 'text-[11px] text-[#808080] font-mono',
-  contextMenuSeparator: 'h-px bg-[#3c3c3c] my-1',
+  contextMenuItemDanger: 'text-destructive',
+  contextMenuShortcut: 'text-[11px] text-muted-foreground tabular-nums',
+  contextMenuSeparator: 'h-px bg-accent my-1',
 
   // Empty state
   emptyState: `
     flex-1 flex items-center justify-center
-    text-[#808080] text-sm
+    text-muted-foreground text-sm
   `,
 
   // Loading state
@@ -301,18 +303,19 @@ const styles = {
     flex-1 flex items-center justify-center
   `,
   spinner: `
-    w-8 h-8 border-4 border-[#3584e4] border-t-transparent
+    w-8 h-8 border-4 border-primary border-t-transparent
     rounded-full animate-spin
   `,
 
   // Error state
   errorState: `
-    flex-1 flex items-center justify-center text-[#f14c4c] text-sm
+    flex-1 flex items-center justify-center text-destructive text-sm
   `,
 };
 
 // Utility to combine class names
-const cx = (...classes: (string | false | undefined)[]) => classes.filter(Boolean).join(' ');
+// tailwind-merge: a later class (e.g. the active-tab or selected-row state) overrides the base one.
+const cx = cn;
 
 // ============================================================================
 // Component
@@ -701,7 +704,7 @@ export function DesktopTable<T extends TableRow>(props: DesktopTableProps<T>) {
             <Show when={props.inlineSearch}>
               <input
                 type="text"
-                class="h-[28px] px-3 w-[180px] bg-[#1e1e1e] border border-[#3c3c3c] text-[#cccccc] text-[11px] rounded-[3px] focus:outline-none focus:border-[#3584e4] placeholder:text-[#808080]"
+                class="h-[28px] px-3 w-[180px] bg-card border border-border text-foreground text-[11px] rounded-[3px] focus:outline-none focus:border-primary placeholder:text-muted-foreground"
                 placeholder={props.inlineSearch?.placeholder ?? 'Search...'}
                 value={inlineSearchQuery()}
                 onInput={(e) => setInlineSearchQuery(e.currentTarget.value)}
@@ -734,7 +737,7 @@ export function DesktopTable<T extends TableRow>(props: DesktopTableProps<T>) {
 
             {/* Faceted filter dropdowns */}
             <Show when={props.facetedFilters && props.facetedFilters.length > 0}>
-              <div class="w-px h-5 bg-[#3c3c3c]" />
+              <div class="w-px h-5 bg-accent" />
               <For each={props.facetedFilters}>
                 {(fc) => {
                   const selected = () => facetedSelections()[fc.key] ?? new Set<string>();
@@ -777,13 +780,13 @@ export function DesktopTable<T extends TableRow>(props: DesktopTableProps<T>) {
                         type="button"
                         data-faceted-trigger
                         class={cx(
-                          'h-[26px] px-2 text-[11px] rounded-[3px] border bg-[#2d2d2d] text-[#cccccc] cursor-pointer flex items-center gap-1.5',
-                          'hover:bg-[#3c3c3c] hover:border-[#808080]',
+                          'h-[26px] px-2 text-[11px] rounded-[3px] border bg-secondary text-foreground cursor-pointer flex items-center gap-1.5',
+                          'hover:bg-accent hover:border-border',
                           isOpen()
-                            ? 'border-[#3584e4] bg-[#3584e4]/20'
+                            ? 'border-primary bg-primary/20'
                             : selected().size > 0
-                              ? 'border-[#3584e4]/60 bg-[#3584e4]/15'
-                              : 'border-[#3c3c3c]'
+                              ? 'border-primary/60 bg-primary/15'
+                              : 'border-border'
                         )}
                         onClick={() => {
                           if (isOpen()) {
@@ -795,17 +798,17 @@ export function DesktopTable<T extends TableRow>(props: DesktopTableProps<T>) {
                           }
                         }}
                       >
-                        <span class="text-[#808080] text-[10px]">
+                        <span class="text-muted-foreground text-[10px]">
                           <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M1 3h14v1H1V3zm2 4h10v1H3V7zm2 4h6v1H5v-1z"/></svg>
                         </span>
                         <span>{fc.label}</span>
                         <Show when={selected().size > 0}>
-                          <span class="font-mono text-[9px] px-1 py-px bg-[#3584e4] text-white rounded-[2px] min-w-[14px] text-center leading-tight">
+                          <span class="tabular-nums text-[9px] px-1 py-px bg-primary text-white rounded-[2px] min-w-[14px] text-center leading-tight">
                             {selected().size}
                           </span>
                         </Show>
                         <span class={cx(
-                          'text-[8px] text-[#808080] ml-0.5 transition-transform',
+                          'text-[8px] text-muted-foreground ml-0.5 transition-transform',
                           isOpen() && 'rotate-180'
                         )}>
                           ▾
@@ -816,14 +819,14 @@ export function DesktopTable<T extends TableRow>(props: DesktopTableProps<T>) {
                       <Show when={isOpen()}>
                         <div
                           data-faceted-dropdown="true"
-                          class="absolute top-full left-0 mt-1 z-50 bg-[#1e1e1e] border border-[#3c3c3c] rounded-[3px] shadow-[0_4px_16px_rgba(0,0,0,0.6)] w-[220px]"
+                          class="absolute top-full left-0 mt-1 z-50 bg-card border border-border rounded-[3px] shadow-[0_4px_16px_rgba(0,0,0,0.6)] w-[220px]"
                         >
                           {/* Header */}
-                          <div class="flex items-center justify-between px-2.5 py-1.5 bg-[#252526] border-b border-[#3c3c3c] rounded-t-[3px]">
-                            <span class="text-[10px] text-[#808080] uppercase tracking-wider font-medium">Filter by {fc.label}</span>
+                          <div class="flex items-center justify-between px-2.5 py-1.5 bg-secondary border-b border-border rounded-t-[3px]">
+                            <span class="text-[10px] text-muted-foreground font-medium">Filter by {fc.label}</span>
                             <button
                               type="button"
-                              class="text-[#808080] hover:text-[#cccccc] text-[11px] leading-none p-0.5"
+                              class="text-muted-foreground hover:text-foreground text-[11px] leading-none p-0.5"
                               onClick={() => { setOpenFacetedKey(null); setFacetedSearch(''); }}
                             >
                               <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M8 8.707l3.646 3.647.708-.708L8.707 8l3.647-3.646-.708-.708L8 7.293 4.354 3.646l-.708.708L7.293 8l-3.647 3.646.708.708L8 8.707z"/></svg>
@@ -831,14 +834,14 @@ export function DesktopTable<T extends TableRow>(props: DesktopTableProps<T>) {
                           </div>
 
                           {/* Search */}
-                          <div class="px-2 py-1.5 border-b border-[#2a2a2a]">
+                          <div class="px-2 py-1.5 border-b border-border">
                             <div class="relative">
-                              <span class="absolute left-2 top-1/2 -translate-y-1/2 text-[#808080]">
+                              <span class="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground">
                                 <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
                               </span>
                               <input
                                 type="text"
-                                class="w-full pl-6 pr-2 py-1 bg-[#2d2d2d] border border-[#3c3c3c] text-[#cccccc] text-[11px] rounded-[3px] focus:outline-none focus:border-[#3584e4] placeholder:text-[#555]"
+                                class="w-full pl-6 pr-2 py-1 bg-secondary border border-border text-foreground text-[11px] rounded-[3px] focus:outline-none focus:border-primary placeholder:text-muted-foreground"
                                 placeholder={`Search ${fc.label.toLowerCase()}...`}
                                 value={facetedSearch()}
                                 onInput={(e) => setFacetedSearch(e.currentTarget.value)}
@@ -849,32 +852,32 @@ export function DesktopTable<T extends TableRow>(props: DesktopTableProps<T>) {
 
                           {/* Select all row */}
                           <div
-                            class="flex items-center justify-between px-2.5 py-1 cursor-pointer hover:bg-white/[0.04] border-b border-[#2a2a2a]"
+                            class="flex items-center justify-between px-2.5 py-1 cursor-pointer hover:bg-foreground/[0.04] border-b border-border"
                             onClick={toggleAll}
                           >
                             <div class="flex items-center gap-2">
                               <div class={cx(
                                 'w-[13px] h-[13px] border rounded-[2px] flex items-center justify-center',
                                 allVisibleSelected()
-                                  ? 'bg-[#3584e4] border-[#3584e4]'
+                                  ? 'bg-primary border-primary'
                                   : selected().size > 0
-                                    ? 'border-[#3584e4] bg-transparent'
-                                    : 'border-[#555] bg-transparent'
+                                    ? 'border-primary bg-transparent'
+                                    : 'border-border bg-transparent'
                               )}>
                                 <Show when={allVisibleSelected()}>
                                   <svg width="9" height="9" viewBox="0 0 16 16" fill="white"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0z"/></svg>
                                 </Show>
                                 <Show when={!allVisibleSelected() && selected().size > 0}>
-                                  <svg width="9" height="9" viewBox="0 0 16 16" fill="#3584e4"><rect x="3" y="7" width="10" height="2" rx="0.5"/></svg>
+                                  <svg width="9" height="9" viewBox="0 0 16 16" fill="var(--primary)"><rect x="3" y="7" width="10" height="2" rx="0.5"/></svg>
                                 </Show>
                               </div>
-                              <span class="text-[11px] text-[#808080]">Select all</span>
+                              <span class="text-[11px] text-muted-foreground">Select all</span>
                             </div>
-                            <span class="font-mono text-[10px] text-[#555]">{filteredOpts().length}</span>
+                            <span class="tabular-nums text-[10px] text-muted-foreground">{filteredOpts().length}</span>
                           </div>
 
                           {/* Options list */}
-                          <div class="max-h-[180px] overflow-y-auto scrollbar-thin scrollbar-track-[#1e1e1e] scrollbar-thumb-[#3c3c3c] py-0.5">
+                          <div class="max-h-[180px] overflow-y-auto scrollbar-thin scrollbar-track-[var(--card)] scrollbar-thumb-[var(--border)] py-0.5">
                             <For each={filteredOpts()}>
                               {(opt) => {
                                 const isChecked = () => selected().has(opt.value);
@@ -883,8 +886,8 @@ export function DesktopTable<T extends TableRow>(props: DesktopTableProps<T>) {
                                     class={cx(
                                       'flex items-center justify-between px-2.5 py-[5px] cursor-pointer text-[11px]',
                                       isChecked()
-                                        ? 'bg-[#3584e4]/20 text-[#cccccc] hover:bg-[#3584e4]/30'
-                                        : 'text-[#cccccc] hover:bg-white/[0.04]'
+                                        ? 'bg-primary/20 text-foreground hover:bg-primary/30'
+                                        : 'text-foreground hover:bg-foreground/[0.04]'
                                     )}
                                     onClick={() => toggleFacetedValue(fc.key, opt.value)}
                                   >
@@ -892,8 +895,8 @@ export function DesktopTable<T extends TableRow>(props: DesktopTableProps<T>) {
                                       <div class={cx(
                                         'w-[13px] h-[13px] border rounded-[2px] flex items-center justify-center transition-colors',
                                         isChecked()
-                                          ? 'bg-[#3584e4] border-[#3584e4]'
-                                          : 'border-[#555] bg-transparent hover:border-[#808080]'
+                                          ? 'bg-primary border-primary'
+                                          : 'border-border bg-transparent hover:border-border'
                                       )}>
                                         <Show when={isChecked()}>
                                           <svg width="9" height="9" viewBox="0 0 16 16" fill="white"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0z"/></svg>
@@ -901,23 +904,23 @@ export function DesktopTable<T extends TableRow>(props: DesktopTableProps<T>) {
                                       </div>
                                       <span>{opt.value}</span>
                                     </div>
-                                    <span class="font-mono text-[10px] text-[#555] tabular-nums">{opt.count}</span>
+                                    <span class="tabular-nums text-[10px] text-muted-foreground tabular-nums">{opt.count}</span>
                                   </div>
                                 );
                               }}
                             </For>
                             <Show when={filteredOpts().length === 0}>
-                              <div class="px-2.5 py-3 text-[11px] text-[#555] text-center">No matches</div>
+                              <div class="px-2.5 py-3 text-[11px] text-muted-foreground text-center">No matches</div>
                             </Show>
                           </div>
 
                           {/* Footer */}
                           <Show when={selected().size > 0}>
-                            <div class="flex items-center justify-between px-2.5 py-1.5 border-t border-[#3c3c3c] bg-[#252526] rounded-b-[3px]">
-                              <span class="text-[10px] text-[#808080]">{selected().size} selected</span>
+                            <div class="flex items-center justify-between px-2.5 py-1.5 border-t border-border bg-secondary rounded-b-[3px]">
+                              <span class="text-[10px] text-muted-foreground">{selected().size} selected</span>
                               <button
                                 type="button"
-                                class="text-[10px] text-[#3584e4] hover:text-[#4a9ff1] cursor-pointer bg-transparent border-none"
+                                class="text-[10px] text-primary hover:text-primary cursor-pointer bg-transparent border-none"
                                 onClick={() => {
                                   setFacetedSelections(prev => {
                                     const next = { ...prev };
@@ -941,7 +944,7 @@ export function DesktopTable<T extends TableRow>(props: DesktopTableProps<T>) {
               <Show when={hasFacetedFilters()}>
                 <button
                   type="button"
-                  class="h-[26px] px-2 text-[11px] rounded-[3px] border border-[#3c3c3c] bg-[#2d2d2d] text-[#808080] cursor-pointer flex items-center gap-1 hover:bg-[#3c3c3c] hover:text-[#cccccc]"
+                  class="h-[26px] px-2 text-[11px] rounded-[3px] border border-border bg-secondary text-muted-foreground cursor-pointer flex items-center gap-1 hover:bg-accent hover:text-foreground"
                   onClick={resetAllFacetedFilters}
                 >
                   <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M8 8.707l3.646 3.647.708-.708L8.707 8l3.647-3.646-.708-.708L8 7.293 4.354 3.646l-.708.708L7.293 8l-3.647 3.646.708.708L8 8.707z"/></svg>
@@ -1092,7 +1095,7 @@ export function DesktopTable<T extends TableRow>(props: DesktopTableProps<T>) {
                     {/* Row actions overlay */}
                     <Show when={props.hoverActions && props.hoverActions.length > 0}>
                       <div class="absolute right-0 top-0 bottom-0 flex items-center gap-0.5 pr-2"
-                        style={{ background: 'linear-gradient(to right, transparent, ' + (index() % 2 === 0 ? '#252525' : '#282828') + ' 12px)' }}
+                        style={{ background: 'linear-gradient(to right, transparent, var(--row-bg) 12px)' }}
                       >
                         <For each={props.hoverActions}>
                           {(ha) => {
@@ -1106,10 +1109,10 @@ export function DesktopTable<T extends TableRow>(props: DesktopTableProps<T>) {
                                   class={cx(
                                     'p-1 rounded-[3px] transition-colors',
                                     isDisabled()
-                                      ? 'text-[#555555] cursor-not-allowed'
+                                      ? 'text-muted-foreground cursor-not-allowed'
                                       : ha.variant === 'destructive'
-                                        ? 'text-[#c72e0f] hover:bg-[#c72e0f]/20'
-                                        : 'text-[#cccccc] hover:bg-[#3c3c3c]'
+                                        ? 'text-destructive hover:bg-destructive/20'
+                                        : 'text-foreground hover:bg-accent'
                                   )}
                                   title={ha.label}
                                   onClick={(e) => {

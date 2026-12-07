@@ -11,6 +11,8 @@ import { Checkbox } from '~/components/ui/checkbox';
 import type { Task, RuntimeNotificationConfig } from '~/types';
 import { taskNotificationApi, emailsApi, smtpConfigsApi } from '~/api/client';
 import { cn } from '~/lib/utils';
+import { btnPrimary, selectClass } from '~/components/ui/form-styles';
+import { SelectMenu } from '~/components/ui/select-menu';
 
 interface RunNowDialogProps {
   open: Accessor<boolean>;
@@ -19,7 +21,6 @@ interface RunNowDialogProps {
   onExecute: (task: Task, notificationOverride?: RuntimeNotificationConfig) => Promise<void>;
 }
 
-const selectClass = "h-[28px] w-full px-2 bg-[#1e1e1e] border border-[#3c3c3c] text-[#cccccc] text-[12px] rounded-none focus:outline-none focus:border-[#007acc] cursor-pointer";
 
 type NotificationMode = 'saved' | 'override';
 
@@ -128,19 +129,19 @@ export const RunNowDialog: Component<RunNowDialogProps> = (props) => {
           <DialogTitle>Run Task: {props.task()?.name}</DialogTitle>
           <button
             type="button"
-            class="text-[#808080] hover:text-[#cccccc] p-0.5 rounded-[2px] hover:bg-white/[0.06] transition-colors"
+            class="text-muted-foreground hover:text-foreground p-0.5 rounded-[2px] hover:bg-foreground/[0.06] transition-colors"
             onClick={() => props.onOpenChange(false)}
           >
             <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 8.707l3.646 3.647.708-.708L8.707 8l3.647-3.646-.708-.708L8 7.293 4.354 3.646l-.708.708L7.293 8l-3.647 3.646.708.708L8 8.707z"/></svg>
           </button>
         </DialogHeader>
-        <DialogDescription class="px-4 py-2 text-[11px] text-[#808080]">
+        <DialogDescription class="px-4 py-2 text-[11px] text-muted-foreground">
           Execute this task immediately with optional notification override.
         </DialogDescription>
 
         <div class="px-4 py-3 space-y-4">
           <div>
-            <h4 class="text-[11px] text-[#cccccc] mb-2">Notification Settings</h4>
+            <h4 class="text-[11px] text-foreground mb-2">Notification Settings</h4>
 
             <div class="space-y-2">
               {/* Use saved settings */}
@@ -149,22 +150,22 @@ export const RunNowDialog: Component<RunNowDialogProps> = (props) => {
                 onClick={() => setMode('saved')}
                 class={cn(
                   "flex items-start gap-3 px-3 py-2 rounded-[3px] border transition-colors cursor-pointer w-full text-left",
-                  mode() === 'saved' ? 'border-[#007acc] bg-[#007acc]/10' : 'border-[#3c3c3c] hover:border-[#007acc]/50'
+                  mode() === 'saved' ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50'
                 )}
               >
                 <div class={cn(
                   "w-4 h-4 rounded-full border-2 mt-0.5 shrink-0 flex items-center justify-center",
-                  mode() === 'saved' ? 'border-[#007acc] bg-[#007acc]' : 'border-[#3c3c3c]'
+                  mode() === 'saved' ? 'border-primary bg-primary' : 'border-border'
                 )}>
                   {mode() === 'saved' && (
                     <div class="w-2 h-2 rounded-full bg-white"></div>
                   )}
                 </div>
                 <div class="flex-1">
-                  <div class="text-[11px] text-[#cccccc]">
+                  <div class="text-[11px] text-foreground">
                     Use saved notification settings
                   </div>
-                  <p class="text-[10px] text-[#808080] mt-1">
+                  <p class="text-[10px] text-muted-foreground mt-1">
                     {savedConfigSummary()}
                   </p>
                 </div>
@@ -176,22 +177,22 @@ export const RunNowDialog: Component<RunNowDialogProps> = (props) => {
                 onClick={() => setMode('override')}
                 class={cn(
                   "flex items-start gap-3 px-3 py-2 rounded-[3px] border transition-colors cursor-pointer w-full text-left",
-                  mode() === 'override' ? 'border-[#007acc] bg-[#007acc]/10' : 'border-[#3c3c3c] hover:border-[#007acc]/50'
+                  mode() === 'override' ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50'
                 )}
               >
                 <div class={cn(
                   "w-4 h-4 rounded-full border-2 mt-0.5 shrink-0 flex items-center justify-center",
-                  mode() === 'override' ? 'border-[#007acc] bg-[#007acc]' : 'border-[#3c3c3c]'
+                  mode() === 'override' ? 'border-primary bg-primary' : 'border-border'
                 )}>
                   {mode() === 'override' && (
                     <div class="w-2 h-2 rounded-full bg-white"></div>
                   )}
                 </div>
                 <div class="flex-1">
-                  <div class="text-[11px] text-[#cccccc]">
+                  <div class="text-[11px] text-foreground">
                     Override for this run
                   </div>
-                  <p class="text-[10px] text-[#808080] mt-1">
+                  <p class="text-[10px] text-muted-foreground mt-1">
                     Configure custom notification settings for this execution only
                   </p>
                 </div>
@@ -201,8 +202,8 @@ export const RunNowDialog: Component<RunNowDialogProps> = (props) => {
 
           {/* Override form */}
           <Show when={mode() === 'override'}>
-            <div class="space-y-3 px-3 py-3 bg-[#252525] border border-[#3c3c3c] rounded-[3px]">
-              <h5 class="text-[10px] text-[#cccccc] flex items-center gap-2">
+            <div class="space-y-3 px-3 py-3 bg-secondary border border-border rounded-[3px]">
+              <h5 class="text-[10px] text-foreground flex items-center gap-2">
                 <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor">
                   <path d="M.05 3.555A2 2 0 0 1 2 2h12a2 2 0 0 1 1.95 1.555L8 8.414.05 3.555ZM0 4.697v7.104l5.803-3.558L0 4.697ZM6.761 8.83l-6.57 4.027A2 2 0 0 0 2 14h12a2 2 0 0 0 1.808-1.144l-6.57-4.027L8 9.586l-1.239-.757Zm3.436-.586L16 11.801V4.697l-5.803 3.546Z"/>
                 </svg>
@@ -211,26 +212,21 @@ export const RunNowDialog: Component<RunNowDialogProps> = (props) => {
 
               {/* SMTP Server */}
               <div>
-                <label class="text-[10px] text-[#cccccc] mb-1 block">
+                <label class="text-[10px] text-foreground mb-1 block">
                   SMTP Server
                 </label>
-                <select
-                  class={selectClass}
+                <SelectMenu
+                  ariaLabel="SMTP server"
+                  placeholder="Select SMTP server…"
+                  options={(smtpConfigs()?.filter((c) => c.isActive) ?? []).map((c) => ({ value: String(c.id), label: c.name }))}
                   value={overrideSmtpId()?.toString() ?? ''}
-                  onChange={(e) => setOverrideSmtpId(e.currentTarget.value ? parseInt(e.currentTarget.value, 10) : undefined)}
-                >
-                  <option value="">Select SMTP server...</option>
-                  <For each={smtpConfigs()?.filter(c => c.isActive) ?? []}>
-                    {(config) => (
-                      <option value={config.id.toString()}>{config.name}</option>
-                    )}
-                  </For>
-                </select>
+                  onChange={(v) => setOverrideSmtpId(v ? parseInt(v, 10) : undefined)}
+                />
               </div>
 
               {/* Email Subject */}
               <div>
-                <label class="text-[10px] text-[#cccccc] mb-1 block">
+                <label class="text-[10px] text-foreground mb-1 block">
                   Email Subject (optional)
                 </label>
                 <input
@@ -244,26 +240,26 @@ export const RunNowDialog: Component<RunNowDialogProps> = (props) => {
 
               {/* To Recipients */}
               <div>
-                <label class="text-[10px] text-[#cccccc] mb-1 block">
+                <label class="text-[10px] text-foreground mb-1 block">
                   To Recipients
                 </label>
                 <div class="space-y-1 max-h-[100px] overflow-y-auto pr-2">
                   <Show
                     when={!emails.loading && activeEmails().length > 0}
-                    fallback={<p class="text-[10px] text-[#808080] py-1">{emails.loading ? 'Loading...' : 'No recipients'}</p>}
+                    fallback={<p class="text-[10px] text-muted-foreground py-1">{emails.loading ? 'Loading...' : 'No recipients'}</p>}
                   >
                     <For each={activeEmails()}>
                       {(email) => (
-                        <label class="flex items-center gap-2 px-2 py-1 rounded hover:bg-[#2d2d2d] cursor-pointer transition-colors">
+                        <label class="flex items-center gap-2 px-2 py-1 rounded hover:bg-secondary cursor-pointer transition-colors">
                           <Checkbox
                             checked={overrideToIds().includes(email.id)}
                             onChange={() => handleToggleToRecipient(email.id)}
                           />
                           <div class="flex-1 min-w-0">
-                            <div class="text-[11px] text-[#cccccc] truncate">
+                            <div class="text-[11px] text-foreground truncate">
                               {email.name || 'Unnamed'}
                             </div>
-                            <div class="text-[10px] text-[#808080] truncate">
+                            <div class="text-[10px] text-muted-foreground truncate">
                               {email.recipient}
                             </div>
                           </div>
@@ -276,23 +272,23 @@ export const RunNowDialog: Component<RunNowDialogProps> = (props) => {
 
               {/* CC Recipients */}
               <div>
-                <label class="text-[10px] text-[#cccccc] mb-1 block">
+                <label class="text-[10px] text-foreground mb-1 block">
                   CC Recipients (optional)
                 </label>
                 <div class="space-y-1 max-h-[80px] overflow-y-auto pr-2">
                   <Show when={!emails.loading && activeEmails().length > 0}>
                     <For each={activeEmails()}>
                       {(email) => (
-                        <label class="flex items-center gap-2 px-2 py-1 rounded hover:bg-[#2d2d2d] cursor-pointer transition-colors">
+                        <label class="flex items-center gap-2 px-2 py-1 rounded hover:bg-secondary cursor-pointer transition-colors">
                           <Checkbox
                             checked={overrideCcIds().includes(email.id)}
                             onChange={() => handleToggleCcRecipient(email.id)}
                           />
                           <div class="flex-1 min-w-0">
-                            <div class="text-[11px] text-[#cccccc] truncate">
+                            <div class="text-[11px] text-foreground truncate">
                               {email.name || 'Unnamed'}
                             </div>
-                            <div class="text-[10px] text-[#808080] truncate">
+                            <div class="text-[10px] text-muted-foreground truncate">
                               {email.recipient}
                             </div>
                           </div>
@@ -309,7 +305,7 @@ export const RunNowDialog: Component<RunNowDialogProps> = (props) => {
         <DialogFooter>
           <button
             type="button"
-            class="h-[26px] px-3 text-[12px] rounded-[3px] border border-[#3c3c3c] bg-[#2d2d2d] text-[#cccccc] hover:bg-[#3c3c3c] hover:border-[#808080] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            class={btnPrimary}
             onClick={() => handleOpenChange(false)}
             disabled={executing()}
           >
@@ -317,7 +313,7 @@ export const RunNowDialog: Component<RunNowDialogProps> = (props) => {
           </button>
           <button
             type="button"
-            class="h-[26px] px-3 text-[12px] rounded-[3px] border border-[#007acc] bg-[#007acc] text-white hover:bg-[#1a85c4] hover:border-[#1a85c4] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5"
+            class={btnPrimary}
             onClick={handleExecute}
             disabled={executing()}
           >

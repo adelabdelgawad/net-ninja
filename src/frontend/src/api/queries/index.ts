@@ -6,7 +6,7 @@
  */
 
 // Speed Tests
-export { useSpeedTestsQuery, useSpeedTestHistoryQuery } from './speedTests';
+export { useSpeedTestsQuery, useSpeedTestHistoryQuery, useRunLineSpeedTestMutation } from './speedTests';
 
 // Quota Results
 export { useQuotaResultsQuery } from './quotaResults';

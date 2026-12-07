@@ -1,31 +1,28 @@
-import { type Component, For } from 'solid-js';
+import { type Component } from 'solid-js';
 import type { LineCreate } from '~/types';
-import { ISP_OPTIONS } from '~/pages/Lines';
+import { ISP_OPTIONS } from '~/pages/lines/line-form';
+import { formCardClass, formCardTitleClass, inputClass, labelClass } from '~/components/ui/form-styles';
+import { SelectMenu } from '~/components/ui/select-menu';
 
 export interface NetworkSectionProps {
   formData: LineCreate;
   onUpdateField: (field: keyof LineCreate, value: string) => void;
 }
 
-const inputClass = "h-[28px] w-full px-2 bg-[#1e1e1e] border border-[#3c3c3c] text-[#cccccc] text-[12px] rounded-none focus:outline-none focus:border-[#007acc] placeholder:text-[#555]";
-const labelClass = "text-[11px] text-[#808080] mb-1 block";
 
 export const NetworkSection: Component<NetworkSectionProps> = (props) => {
   return (
-    <div>
-      <div class="text-[10px] text-[#808080] uppercase tracking-wider font-medium mb-2">Network</div>
-      <div class="grid grid-cols-2 gap-3 mb-3">
+    <section class={formCardClass}>
+      <h2 class={formCardTitleClass}>Network</h2>
+      <div class="grid grid-cols-2 gap-x-12 gap-y-5 mb-5">
         <div>
           <label class={labelClass}>ISP</label>
-          <select
-            class={inputClass + " cursor-pointer"}
+          <SelectMenu
+            ariaLabel="ISP"
+            options={ISP_OPTIONS.map((isp) => ({ value: isp, label: isp }))}
             value={props.formData.isp}
-            onChange={(e) => props.onUpdateField('isp', e.currentTarget.value)}
-          >
-            <For each={[...ISP_OPTIONS]}>
-              {(isp) => <option value={isp}>{isp}</option>}
-            </For>
-          </select>
+            onChange={(v) => props.onUpdateField('isp', v)}
+          />
         </div>
         <div>
           <label class={labelClass}>Description</label>
@@ -38,7 +35,7 @@ export const NetworkSection: Component<NetworkSectionProps> = (props) => {
           />
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid grid-cols-2 gap-x-12 gap-y-5">
         <div>
           <label class={labelClass}>IP Address</label>
           <input
@@ -60,6 +57,6 @@ export const NetworkSection: Component<NetworkSectionProps> = (props) => {
           />
         </div>
       </div>
-    </div>
+    </section>
   );
 };

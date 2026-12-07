@@ -1,222 +1,163 @@
-import { type Component, createMemo } from 'solid-js';
-import { Badge } from '~/components/ui/badge';
-import { DesktopTable, type ColumnDef, type StatusFilter, type FacetedFilterConfig } from '~/components/desktop-table';
+import { type Component, For, Show, createMemo, createSignal } from 'solid-js';
+import { ArrowDown, ArrowUp } from 'lucide-solid';
 import { useSpeedTestsQuery, useLinesQuery } from '~/api/queries';
-import { showToast } from '~/components/ui/toast';
-import type { SpeedTestResult } from '~/types';
-import { formatShortDateTime } from '~/lib/date';
+import { SegmentedTabs } from '~/components/ui/segmented-tabs';
+import { compareNullsLast, nextSort, type SortDir } from '~/lib/sort';
+import type { Line, SpeedTestResult } from '~/types';
+import { SpeedTestPanel } from '~/pages/speed/_components/SpeedTestPanel';
+import { Page } from '~/components/layout/Page';
+import { LineSelect } from '~/components/ui/line-select';
+import { bestPerLine } from '~/lib/results';
 
+type SpeedLevel = 'fast' | 'moderate' | 'slow' | 'failed' | 'not_tested';
+type LevelFilter = 'all' | SpeedLevel;
+
+const LEVEL_FILTERS: { key: LevelFilter; label: string; hint: string }[] = [
+  { key: 'all', label: 'All', hint: 'All active lines' },
+  { key: 'fast', label: 'Fast', hint: 'Download 50 Mbps or more' },
+  { key: 'moderate', label: 'Moderate', hint: 'Download 20–50 Mbps' },
+  { key: 'slow', label: 'Slow', hint: 'Download under 20 Mbps' },
+  { key: 'failed', label: 'Failed', hint: 'Last test failed' },
+  { key: 'not_tested', label: 'Not tested', hint: 'No test yet' },
+];
+
+/** Same thresholds the speed badges used: 50+ fast, 20+ moderate, else slow. */
+const speedLevel = (r: SpeedTestResult | undefined): SpeedLevel => {
+  if (!r) return 'not_tested';
+  if (r.status === 'failed') return 'failed';
+  const down = r.downloadSpeed ?? 0;
+  return down >= 50 ? 'fast' : down >= 20 ? 'moderate' : 'slow';
+};
+
+type SortKey = 'name' | 'download' | 'upload' | 'ping' | 'tested';
+
+const SORT_OPTIONS: { key: SortKey; label: string; defaultDir: SortDir }[] = [
+  { key: 'name', label: 'Line name', defaultDir: 'asc' },
+  { key: 'download', label: 'Download', defaultDir: 'desc' },
+  { key: 'upload', label: 'Upload', defaultDir: 'desc' },
+  { key: 'ping', label: 'Ping', defaultDir: 'asc' },
+  { key: 'tested', label: 'Last tested', defaultDir: 'desc' },
+];
+
+interface Row {
+  line: Line;
+  latest: SpeedTestResult | undefined;
+}
+
+const sortValue = (row: Row, key: SortKey): string | number | null | undefined => {
+  switch (key) {
+    case 'name': return row.line.name.toLowerCase();
+    case 'download': return row.latest?.downloadSpeed;
+    case 'upload': return row.latest?.uploadSpeed;
+    case 'ping': return row.latest?.ping;
+    case 'tested': return row.latest?.createdAt;
+  }
+};
+
+/** Speed test page: one Speedtest-style panel per active line, with a GO button that tests it now. */
 export const SpeedResults: Component = () => {
-  // Use TanStack Query for instant navigation with caching
   const query = useSpeedTestsQuery({ page: 1, pageSize: 500 });
   const linesQuery = useLinesQuery();
+  const [level, setLevel] = createSignal<LevelFilter>('all');
+  const [lineId, setLineId] = createSignal<number | null>(null);
+  const [sort, setSort] = createSignal<{ key: SortKey; dir: SortDir }>({ key: 'name', dir: 'asc' });
+  const chooseSort = (opt: (typeof SORT_OPTIONS)[number]) => setSort((cur) => nextSort(cur, opt.key, opt.defaultDir));
 
-  // Build lineId -> name lookup
-  const lineNameMap = createMemo(() => {
-    const map = new Map<number, string>();
-    for (const line of linesQuery.data ?? []) {
-      map.set(line.id, line.name);
-    }
-    return map;
-  });
-
-  const getSpeedVariant = (speed: number | null): 'success' | 'warning' | 'destructive' | 'secondary' => {
-    if (speed === null || speed === 0) return 'destructive';
-    if (speed >= 50) return 'success';
-    if (speed >= 20) return 'warning';
-    return 'destructive';
-  };
-
-  const getStatusVariant = (status: string | null): 'success' | 'warning' | 'destructive' | 'secondary' => {
-    switch (status) {
-      case 'success': return 'success';
-      case 'failed': return 'destructive';
-      default: return 'secondary';
-    }
-  };
-
-  const getStatusLabel = (status: string | null): string => {
-    switch (status) {
-      case 'success': return 'Success';
-      case 'failed': return 'Failed';
-      default: return status ?? 'Unknown';
-    }
-  };
-
-  // Status filters based on test result status
-  const statusFilters: StatusFilter<SpeedTestResult>[] = [
-    {
-      key: 'success',
-      label: 'Success',
-      count: (data) => data.filter(r => r.status === 'success').length,
-      filter: (item) => item.status === 'success',
-    },
-    {
-      key: 'failed',
-      label: 'Failed',
-      count: (data) => data.filter(r => r.status === 'failed').length,
-      filter: (item) => item.status === 'failed',
-    },
-  ];
-
-  // Faceted filters for lines
-  const facetedFilters: FacetedFilterConfig<SpeedTestResult>[] = [
-    {
-      key: 'lineName',
-      label: 'Lines',
-      accessor: (item) => item.lineId != null ? (lineNameMap().get(item.lineId) ?? String(item.lineId)) : null,
-    },
-  ];
-
-  const columns: ColumnDef<SpeedTestResult>[] = [
-    {
-      key: 'id',
-      header: 'ID',
-      sortable: true,
-      width: '5%',
-      align: 'center',
-    },
-    {
-      key: 'lineId',
-      header: 'Line',
-      sortable: true,
-      width: '12%',
-      align: 'center',
-      cellRenderer: (row) => (
-        <span class="text-xs">{lineNameMap().get(row().lineId) ?? String(row().lineId)}</span>
-      ),
-    },
-    {
-      key: 'downloadSpeed',
-      header: 'Download',
-      sortable: true,
-      width: '13%',
-      align: 'center',
-      cellRenderer: (row) => (
-        <Badge variant={getSpeedVariant(row().downloadSpeed)}>
-          {row().downloadSpeed != null ? `${row().downloadSpeed!.toFixed(2)} Mbps` : '-'}
-        </Badge>
-      ),
-    },
-    {
-      key: 'uploadSpeed',
-      header: 'Upload',
-      sortable: true,
-      width: '12%',
-      align: 'center',
-      cellRenderer: (row) => (
-        <span class="text-xs">
-          {row().uploadSpeed != null ? `${row().uploadSpeed!.toFixed(2)} Mbps` : '-'}
-        </span>
-      ),
-    },
-    {
-      key: 'ping',
-      header: 'Ping',
-      sortable: true,
-      width: '9%',
-      align: 'center',
-      cellRenderer: (row) => (
-        <span class="text-xs">
-          {row().ping != null ? `${row().ping!.toFixed(2)} ms` : '-'}
-        </span>
-      ),
-    },
-    {
-      key: 'status',
-      header: 'Status',
-      sortable: true,
-      width: '10%',
-      align: 'center',
-      cellRenderer: (row) => (
-        <Badge variant={getStatusVariant(row().status)}>
-          {getStatusLabel(row().status)}
-        </Badge>
-      ),
-    },
-    {
-      key: 'publicIp',
-      header: 'Public IP',
-      sortable: true,
-      width: '13%',
-      align: 'center',
-      cellRenderer: (row) => (
-        <span class="text-xs text-[#808080]">
-          {row().publicIp || '-'}
-        </span>
-      ),
-    },
-    {
-      key: 'createdAt',
-      header: 'Tested',
-      sortable: true,
-      align: 'center',
-      cellRenderer: (row) => (
-        <span class="text-xs text-[#808080]">
-          {formatShortDateTime(row().createdAt)}
-        </span>
-      ),
-    },
-  ];
-
-  // Derive loading state for table
-  const loadingState = () => {
-    if (query.isPending && !query.data) return 'loading';
-    return 'idle';
-  };
-
-  const data = () => query.data?.items ?? [];
+  /** Last successful result per line (newest of any status if a line never succeeded). */
+  const latestByLine = createMemo(() => bestPerLine(query.data?.items ?? []));
+  const rows = createMemo<Row[]>(() =>
+    (linesQuery.data ?? []).filter((l) => l.isActive).map((line) => ({ line, latest: latestByLine().get(line.id) }))
+  );
+  /** Narrowed by the line picker only, so level counts reflect the chosen line. */
+  const byLine = createMemo(() => rows().filter((r) => lineId() == null || r.line.id === lineId()));
+  const visible = createMemo(() =>
+    byLine()
+      .filter((r) => level() === 'all' || speedLevel(r.latest) === level())
+      .sort((a, b) => compareNullsLast(sortValue(a, sort().key), sortValue(b, sort().key), sort().dir))
+  );
+  const countFor = (key: LevelFilter) =>
+    key === 'all' ? byLine().length : byLine().filter((r) => speedLevel(r.latest) === key).length;
 
   return (
-    <div class="flex flex-col h-full">
-      <div class="flex flex-col h-full overflow-hidden">
-        {/* Content Header with Actions */}
-        <div class="px-3 pt-2 pb-3 flex-shrink-0">
-          <div class="flex items-center justify-between">
-            <div>
-              <h1 class="text-[20px] font-semibold text-[#eeeeee]">Speed Test Results</h1>
-              <p class="text-[13px] text-[#999999]">Network speed test history and performance metrics</p>
-            </div>
+    <Page>
+        <div class="flex items-end justify-between gap-4">
+          <div>
+            <h1 class="text-[22px] font-normal text-foreground">Speed test</h1>
+            <p class="text-[13px] text-muted-foreground">Press GO to test a line now; the latest result per line is shown</p>
           </div>
+          <Show when={rows().length > 0}>
+            <LineSelect lines={rows().map((r) => r.line)} value={lineId()} onChange={setLineId} />
+          </Show>
         </div>
 
-        {/* Table wrapper */}
-        <div class="flex-1 overflow-hidden">
-          <DesktopTable
-            data={data()}
-            columns={columns}
-            loadingState={loadingState()}
-            error={query.error?.message}
-            emptyMessage="No speed test results found"
-            statusFilters={statusFilters}
-            facetedFilters={facetedFilters}
-            defaultPageSize={25}
-            defaultSort={{ key: 'id', direction: 'desc' }}
-            enablePagination={true}
-            enableStatusBar={true}
-            contextMenuItems={[
-              { action: 'view', label: 'View Details', shortcut: 'Enter' },
-              { action: 'copy', label: 'Copy Row', shortcut: 'Ctrl+C' },
-              { type: 'separator' },
-              { action: 'delete', label: 'Delete', shortcut: 'Del', destructive: true },
-            ]}
-            onRowAction={(action, row) => {
-              switch (action) {
-                case 'view':
-                  // TODO: implement view details
-                  break;
-                case 'copy':
-                  navigator.clipboard.writeText(JSON.stringify(row, null, 2));
-                  showToast({ title: 'Copied to clipboard', variant: 'default', duration: 2000 });
-                  break;
-                case 'delete':
-                  // TODO: implement delete
-                  break;
+        <Show when={rows().length > 0}>
+          <div class="flex items-center gap-3">
+            <span class="w-[52px] shrink-0 text-[13px] text-muted-foreground">Show</span>
+            <SegmentedTabs
+              class="flex-1"
+              ariaLabel="Speed level"
+              value={level()}
+              onChange={setLevel}
+              items={LEVEL_FILTERS.map((f) => ({
+                key: f.key,
+                title: f.hint,
+                label: (
+                  <>
+                    {f.label}
+                    <span class="tabular-nums opacity-75">{countFor(f.key)}</span>
+                  </>
+                ),
+              }))}
+            />
+          </div>
+          <div class="-mt-2 flex items-center gap-3">
+            <span class="w-[52px] shrink-0 text-[13px] text-muted-foreground">Sort by</span>
+            <SegmentedTabs
+              class="flex-1"
+              ariaLabel="Sort by"
+              value={sort().key}
+              onChange={(key) => chooseSort(SORT_OPTIONS.find((o) => o.key === key)!)}
+              items={SORT_OPTIONS.map((opt) => ({
+                key: opt.key,
+                label: (
+                  <>
+                    {opt.label}
+                    <Show when={sort().key === opt.key}>
+                      {sort().dir === 'asc' ? <ArrowUp class="h-3.5 w-3.5" /> : <ArrowDown class="h-3.5 w-3.5" />}
+                    </Show>
+                  </>
+                ),
+              }))}
+            />
+          </div>
+        </Show>
+
+        <div class="flex flex-col gap-5">
+          <Show when={!linesQuery.isPending} fallback={<div class="surface h-[260px] animate-pulse" />}>
+            <Show
+              when={rows().length > 0}
+              fallback={
+                <div class="surface py-12 text-center text-[14px] text-muted-foreground">
+                  No active lines. Add or turn on a line on the Lines page.
+                </div>
               }
-            }}
-          />
+            >
+              <Show
+                when={visible().length > 0}
+                fallback={
+                  <div class="surface py-12 text-center text-[14px] text-muted-foreground">
+                    No lines match these filters.
+                  </div>
+                }
+              >
+                {/* Iterate the stable Line objects so a refetch does not remount a panel mid-test */}
+                <For each={visible().map((r) => r.line)}>
+                  {(line) => <SpeedTestPanel line={line} latest={latestByLine().get(line.id)} />}
+                </For>
+              </Show>
+            </Show>
+          </Show>
         </div>
-      </div>
-    </div>
+    </Page>
   );
 };

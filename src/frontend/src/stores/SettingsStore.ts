@@ -1,87 +1,65 @@
-// Settings store - hardcoded to dark theme
-// UI preference settings have been removed from the application
+// Settings store: app init state and the light/dark theme (MyWE light is the default).
 import { createRoot, createSignal } from 'solid-js';
 
-export type ThemeMode = 'system' | 'light' | 'dark';
-export type ColorTheme = 'oscura-midnight' | 'default-blue';
-
-export interface ThemeSettings {
-  mode: ThemeMode;
-  colorTheme: ColorTheme;
-}
-
+export type ThemeMode = 'light' | 'dark';
 export type InitState = 'uninitialized' | 'loading' | 'ready' | 'error';
 
-interface SettingsStore {
-  // State getters
-  initState: () => InitState;
-  themeSettings: () => ThemeSettings | null;
-  resolvedTheme: () => 'light' | 'dark';
+/** Same key and default as the pre-paint script in index.html, which avoids a theme flash. */
+const THEME_STORAGE_KEY = 'netninja.theme';
+const DEFAULT_THEME: ThemeMode = 'light';
 
-  // Actions
+interface SettingsStore {
+  initState: () => InitState;
+  themeMode: () => ThemeMode;
   load: () => Promise<void>;
-  updateTheme: (updates: Partial<ThemeSettings>) => void;
   setThemeMode: (mode: ThemeMode) => void;
-  setColorTheme: (colorTheme: ColorTheme) => void;
+  toggleTheme: () => void;
 }
 
-// Hardcoded to dark theme
-const HARDODED_THEME: ThemeSettings = {
-  mode: 'dark',
-  colorTheme: 'oscura-midnight',
+const readStoredTheme = (): ThemeMode => {
+  try {
+    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    return stored === 'light' || stored === 'dark' ? stored : DEFAULT_THEME;
+  } catch {
+    return DEFAULT_THEME;
+  }
 };
 
-// Factory function that creates store within a root
+const applyTheme = (mode: ThemeMode) => {
+  const root = document.documentElement;
+  root.classList.remove(mode === 'dark' ? 'light' : 'dark');
+  root.classList.add(mode);
+};
+
 function createSettingsStore(): SettingsStore {
-  const store = createRoot(() => {
-    // All reactive primitives created INSIDE root
+  return createRoot(() => {
     const [initState, setInitState] = createSignal<InitState>('uninitialized');
+    const [themeMode, setThemeModeSignal] = createSignal<ThemeMode>(readStoredTheme());
+    applyTheme(themeMode());
 
-    // Apply dark theme immediately
-    const root = document.documentElement;
-    root.classList.remove('light');
-    root.classList.add('dark');
-    root.setAttribute('data-color-theme', 'oscura-midnight');
-
-    const store: SettingsStore = {
-      initState,
-      themeSettings: () => HARDODED_THEME,
-      resolvedTheme: () => 'dark',
-
-      async load() {
-        if (initState() !== 'uninitialized') return;
-        setInitState('loading');
-
-        try {
-          // Theme is hardcoded to dark mode
-          setInitState('ready');
-        } catch (e) {
-          console.error('Failed to load settings:', e);
-          setInitState('error');
-          throw e;
-        }
-      },
-
-      // No-op methods for backward compatibility
-      // Theme is hardcoded, these methods do nothing
-      updateTheme: (_updates: Partial<ThemeSettings>) => {
-        // No-op: theme is hardcoded
-      },
-      setThemeMode: (_mode: ThemeMode) => {
-        // No-op: theme is hardcoded
-      },
-      setColorTheme: (_colorTheme: ColorTheme) => {
-        // No-op: theme is hardcoded
-      },
+    const setThemeMode = (mode: ThemeMode) => {
+      setThemeModeSignal(mode);
+      applyTheme(mode);
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, mode);
+      } catch {
+        /* localStorage unavailable — theme still applies for this session */
+      }
     };
 
-    return store;
+    return {
+      initState,
+      themeMode,
+      async load() {
+        if (initState() !== 'uninitialized') return;
+        setInitState('ready');
+      },
+      setThemeMode,
+      toggleTheme: () => setThemeMode(themeMode() === 'dark' ? 'light' : 'dark'),
+    };
   });
-
-  return store;
 }
 
-// Singleton instance
 let storeInstance: SettingsStore | null = null;
 
 export function getSettingsStore(): SettingsStore {
@@ -89,9 +67,4 @@ export function getSettingsStore(): SettingsStore {
     storeInstance = createSettingsStore();
   }
   return storeInstance;
-}
-
-// Helper to get current theme settings without store (for non-reactive code)
-export function getThemeSettings() {
-  return HARDODED_THEME;
 }

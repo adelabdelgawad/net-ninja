@@ -7,6 +7,7 @@ import {
   DialogFooter,
 } from '~/components/ui/dialog';
 import type { Email } from '~/types';
+import { btnDanger, btnPrimary } from '~/components/ui/form-styles';
 
 interface EmailRecipientDeleteDialogProps {
   open: Accessor<boolean>;
@@ -24,7 +25,7 @@ export const EmailRecipientDeleteDialog: Component<EmailRecipientDeleteDialogPro
           <DialogTitle>Delete Email Recipient</DialogTitle>
           <button
             type="button"
-            class="text-muted-foreground hover:text-foreground p-0.5 rounded-[2px] hover:bg-white/[0.06] transition-colors"
+            class="text-muted-foreground hover:text-foreground p-0.5 rounded-[2px] hover:bg-foreground/[0.06] transition-colors"
             onClick={() => props.onOpenChange(false)}
           >
             <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 8.707l3.646 3.647.708-.708L8.707 8l3.647-3.646-.708-.708L8 7.293 4.354 3.646l-.708.708L7.293 8l-3.647 3.646.708.708L8 8.707z"/></svg>
@@ -35,17 +36,17 @@ export const EmailRecipientDeleteDialog: Component<EmailRecipientDeleteDialogPro
           {(email) => (
             <div class="px-4 py-4">
               <div class="flex items-start gap-3">
-                <div class="flex-shrink-0 w-8 h-8 rounded-[3px] bg-[#ef4444]/15 flex items-center justify-center">
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="#ef4444"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1a6 6 0 1 1 0 12A6 6 0 0 1 8 2zm-.7 3h1.4L8.4 9H7.6L7.3 5zm.7 5.5a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6z"/></svg>
+                <div class="flex-shrink-0 w-8 h-8 rounded-[3px] bg-destructive/15 flex items-center justify-center">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="var(--destructive)"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1a6 6 0 1 1 0 12A6 6 0 0 1 8 2zm-.7 3h1.4L8.4 9H7.6L7.3 5zm.7 5.5a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6z"/></svg>
                 </div>
                 <div>
                   <p class="text-[13px] text-foreground mb-1">
-                    Are you sure you want to delete <strong class="text-white">"{email().name || 'Unnamed'}"</strong>?
+                    Are you sure you want to delete <strong class="text-foreground">"{email().name || 'Unnamed'}"</strong>?
                   </p>
                   <p class="text-[11px] text-muted-foreground mb-1">
                     {email().recipient}
                   </p>
-                  <p class="text-[11px] text-[#ef4444]">
+                  <p class="text-[11px] text-destructive">
                     This action cannot be undone. The recipient will be removed from all notification configurations.
                   </p>
                 </div>
@@ -57,7 +58,7 @@ export const EmailRecipientDeleteDialog: Component<EmailRecipientDeleteDialogPro
         <DialogFooter>
           <button
             type="button"
-            class="h-[26px] px-3 text-[12px] rounded-[3px] border border-border bg-accent text-foreground hover:bg-accent hover:border-border transition-colors"
+            class={btnPrimary}
             onClick={() => props.onOpenChange(false)}
             disabled={props.isLoading()}
           >
@@ -65,7 +66,7 @@ export const EmailRecipientDeleteDialog: Component<EmailRecipientDeleteDialogPro
           </button>
           <button
             type="button"
-            class="h-[26px] px-3 text-[12px] rounded-[3px] border border-[#ef4444] bg-[#ef4444] text-white hover:bg-[#d9534f] hover:border-[#d9534f] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            class={btnDanger}
             onClick={props.onDelete}
             disabled={props.isLoading()}
           >

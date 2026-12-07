@@ -206,8 +206,8 @@ export const TimeInput: Component<TimeInputProps> = (props) => {
     <div
       class={cn(
         'inline-flex items-center gap-1 px-3 py-2 rounded-md text-sm border transition-colors',
-        'bg-[#2d2d2d] border-[#3c3c3c] text-[#cccccc]',
-        'focus-within:outline-none focus-within:ring-2 focus-within:ring-[#007acc] focus-within:border-[#007acc]',
+        'bg-secondary border-border text-foreground',
+        'focus-within:outline-none focus-within:ring-2 focus-within:ring-primary focus-within:border-primary',
         local.disabled && 'opacity-50 cursor-not-allowed',
         local.class
       )}
@@ -227,7 +227,7 @@ export const TimeInput: Component<TimeInputProps> = (props) => {
         placeholder="00"
         maxLength={2}
         class={cn(
-          'w-10 bg-transparent text-center text-[#cccccc] placeholder-[#808080]',
+          'w-10 bg-transparent text-center text-foreground placeholder-muted-foreground',
           'focus:outline-none',
           local.disabled && 'cursor-not-allowed'
         )}
@@ -235,7 +235,7 @@ export const TimeInput: Component<TimeInputProps> = (props) => {
       />
 
       {/* Colon Separator */}
-      <span class="text-[#cccccc] select-none" aria-hidden="true">
+      <span class="text-foreground select-none" aria-hidden="true">
         :
       </span>
 
@@ -253,7 +253,7 @@ export const TimeInput: Component<TimeInputProps> = (props) => {
         placeholder="00"
         maxLength={2}
         class={cn(
-          'w-10 bg-transparent text-center text-[#cccccc] placeholder-[#808080]',
+          'w-10 bg-transparent text-center text-foreground placeholder-muted-foreground',
           'focus:outline-none',
           local.disabled && 'cursor-not-allowed'
         )}

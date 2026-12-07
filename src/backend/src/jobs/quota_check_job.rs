@@ -286,13 +286,23 @@ async fn scrape_quota_data(settings: &Settings, line: &Line) -> AppResult<QuotaD
     Ok(data)
 }
 
+/// The portal is slow; these give the login page, its button and the post-login redirect time to finish.
+const LOGIN_FORM_TIMEOUT_SECS: u64 = 30;
+const LOGIN_BUTTON_TIMEOUT_SECS: u64 = 15;
+const LOGIN_REDIRECT_TIMEOUT_SECS: u64 = 30;
+
+/// True while the browser is still on the login page (`/user/login`, or the older `#/login` route).
+fn is_login_url(url: &str) -> bool {
+    url.contains("/user/login") || url.contains("#/login")
+}
+
 async fn login(driver: &WebDriverClient, line: &Line) -> AppResult<()> {
     let phase_start = std::time::Instant::now();
     tracing::info!("[login] Starting login for '{}'", line.name);
 
     tracing::info!("[login] Navigating to login page");
     driver.navigate(LOGIN_URL).await?;
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    tokio::time::sleep(Duration::from_millis(800)).await;
     tracing::info!(
         "[login] Login page navigation completed in {}ms",
         phase_start.elapsed().as_millis()
@@ -301,7 +311,7 @@ async fn login(driver: &WebDriverClient, line: &Line) -> AppResult<()> {
     // Wait for login form
     let wait_start = std::time::Instant::now();
     tracing::info!("[login] Waiting for USERNAME_INPUT element");
-    driver.wait_for_element(USERNAME_INPUT, 10).await?;
+    driver.wait_for_element(USERNAME_INPUT, LOGIN_FORM_TIMEOUT_SECS).await?;
     tracing::info!(
         "[login] USERNAME_INPUT element found in {}ms",
         wait_start.elapsed().as_millis()
@@ -341,7 +351,7 @@ async fn login(driver: &WebDriverClient, line: &Line) -> AppResult<()> {
         tracing::info!("[login] Login type dropdown found — selecting type");
         let type_start = std::time::Instant::now();
         driver.click(LOGIN_TYPE_SELECTOR).await?;
-        tokio::time::sleep(Duration::from_millis(200)).await;
+        tokio::time::sleep(Duration::from_millis(600)).await;
         driver.click(LOGIN_TYPE_OPTION).await?;
         tracing::info!(
             "[login] Login type selected in {}ms",
@@ -373,7 +383,7 @@ async fn login(driver: &WebDriverClient, line: &Line) -> AppResult<()> {
     }
 
     // Wait for login button to become enabled (form validation must pass first)
-    match driver.wait_for_element_enabled(LOGIN_BUTTON, 5).await {
+    match driver.wait_for_element_enabled(LOGIN_BUTTON, LOGIN_BUTTON_TIMEOUT_SECS).await {
         Ok(_) => tracing::info!("[login] Login button is enabled"),
         Err(e) => tracing::warn!(
             "[login] Login button still disabled after waiting: {} — clicking anyway",
@@ -391,10 +401,10 @@ async fn login(driver: &WebDriverClient, line: &Line) -> AppResult<()> {
     let redirected = loop {
         tokio::time::sleep(Duration::from_millis(300)).await;
         match driver.get_current_url().await {
-            Ok(url) if !url.contains("#/login") => break true,
+            Ok(url) if !is_login_url(&url) => break true,
             _ => {}
         }
-        if redirect_start.elapsed().as_secs() >= 10 {
+        if redirect_start.elapsed().as_secs() >= LOGIN_REDIRECT_TIMEOUT_SECS {
             break false;
         }
     };
